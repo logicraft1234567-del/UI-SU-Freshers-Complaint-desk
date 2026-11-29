@@ -1,0 +1,9 @@
+{% load ui %}
+<div class="toasts" id="toasts" role="status" aria-live="polite">
+{% for m in messages %}
+  <div class="toast {% if 'error' in m.tags %}is-error{% elif 'success' in m.tags %}is-success{% endif %}" data-toast>
+    {% if 'error' in m.tags %}{% icon 'alert' %}{% elif 'success' in m.tags %}{% icon 'check-circle' %}{% else %}{% icon 'info' %}{% endif %}
+    <span>{{ m }}</span><button type="button" aria-label="Dismiss" data-toast-close>{% icon 'x' 'i-sm' %}</button>
+  </div>
+{% endfor %}
+</div>

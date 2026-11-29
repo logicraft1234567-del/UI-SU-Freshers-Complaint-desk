@@ -1,0 +1,16 @@
+{% load ui %}
+<div class="list-head desktop-only"><h1>{{ title }}</h1></div>
+<div class="list-tools">
+  <form class="search-bar" role="search" action="{% url scope_url %}" method="get" data-search-form>
+    {% icon 'search' %}<label class="sr-only" for="q-{{ scope }}">Search cases</label>
+    <input class="input" id="q-{{ scope }}" type="search" name="q" value="{{ f.q }}" placeholder="Search subject, text or reference" autocomplete="off" data-search>
+  </form>
+  <div class="chips" role="group" aria-label="Quick filters">
+    <button type="button" class="chip" data-set="status=open" aria-pressed="{% if f.status == 'open' and not f.unread %}true{% else %}false{% endif %}">Open</button>
+    <button type="button" class="chip" data-toggle="unread=1" aria-pressed="{% if f.unread %}true{% else %}false{% endif %}">Unread</button>
+    <button type="button" class="chip" data-toggle="who=none" aria-pressed="{% if f.who == 'none' %}true{% else %}false{% endif %}">Unassigned</button>
+    <button type="button" class="chip" data-set="status=all" aria-pressed="{% if f.status == 'all' %}true{% else %}false{% endif %}">All</button>
+    <button type="button" class="chip" data-sheet-open="filter-sheet">{% icon 'filter' 'i-sm' %} Filters{% if active_filters %} <span class="n">{{ active_filters }}</span>{% endif %}</button>
+  </div>
+</div>
+<div class="rows" id="rows" data-rows-url="{% url scope_url %}" data-keep-url="{% if selected %}0{% else %}1{% endif %}">{% include "desk/_rows.html" %}</div>

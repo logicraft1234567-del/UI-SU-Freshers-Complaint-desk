@@ -1,0 +1,33 @@
+{% extends "desk/base_desk.html" %}{% load ui %}
+{% block title %}Team{% endblock %}
+{% block apptitle %}Team{% endblock %}
+{% block content %}
+<div class="desk-title desktop-only"><h1>Team and roles</h1></div>
+{% if creds %}<div class="creds on-dark" role="status"><b>Temporary sign-in for {{ creds.username }}</b><code id="tp-user">{{ creds.username }}</code><code id="tp-pass">{{ creds.password }}</code><p class="small" style="margin:.4rem 0 .6rem;color:rgba(255,255,255,.7)">Shown once. Share it privately. They must set their own password at first sign-in.</p><button class="copy-btn" data-copy="#tp-pass">{% icon 'copy' 'i-sm' %}<span>Copy password</span></button></div>{% endif %}
+<div class="overview-grid">
+  <div>
+    <section class="d-panel"><h2>Executives</h2>
+      <div class="table-wrap"><table class="d-table"><thead><tr><th>Name</th><th>Role</th><th>Topics</th><th></th></tr></thead><tbody>
+      {% for m in members %}<tr {% if not m.user.is_active %}style="opacity:.55"{% endif %}>
+        <td><b>{{ m.user|person }}</b><br><span class="muted small">{{ m.user.username }}{% if m.title %} · {{ m.title }}{% endif %}</span></td>
+        <td><span class="badge no-dot badge-{% if m.role == 'admin' %}referred{% elif m.role == 'lead' %}in_review{% else %}new{% endif %}">{{ m.get_role_display }}</span>{% if not m.user.is_active %}<br><span class="small muted">Deactivated</span>{% endif %}</td>
+        <td class="small">{% if m.role == 'officer' %}{% for c in m.portfolio.all %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">Assigned cases only</span>{% endfor %}{% else %}<span class="muted">Everything</span>{% endif %}</td>
+        <td><div style="display:flex;gap:.4rem;flex-wrap:wrap">
+          <form method="post" action="{% url 'executive:team_reset' m.pk %}" data-confirm-always data-confirm-title="Reset password?" data-confirm-text="A new temporary password will be generated and the old one stops working.">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit" data-no-load>Reset</button></form>
+          {% if m.user_id != request.user.pk %}<form method="post" action="{% url 'executive:team_toggle' m.pk %}" data-confirm-always data-confirm-title="{% if m.user.is_active %}Deactivate this account?{% else %}Reactivate this account?{% endif %}" data-confirm-text="{% if m.user.is_active %}They will be signed out and lose access immediately.{% else %}They will be able to sign in again.{% endif %}">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit" data-no-load>{% if m.user.is_active %}Deactivate{% else %}Activate{% endif %}</button></form>{% endif %}</div></td></tr>
+      {% empty %}<tr><td colspan="4" class="muted">No executive profiles yet.</td></tr>{% endfor %}</tbody></table></div>
+    </section>
+  </div>
+  <div>
+    <form class="d-panel" method="post" novalidate>{% csrf_token %}<h2>Add an executive</h2>
+      <div class="field {% if form.username.errors %}has-error{% endif %}"><label for="id_username">Username</label>{{ form.username }}{% with field=form.username %}{% include "partials/field_error.html" %}{% endwith %}</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem"><div class="field {% if form.first_name.errors %}has-error{% endif %}"><label for="id_first_name">First name</label>{{ form.first_name }}</div><div class="field {% if form.last_name.errors %}has-error{% endif %}"><label for="id_last_name">Last name</label>{{ form.last_name }}</div></div>
+      <div class="field"><label for="id_email">Email <span class="opt">(optional)</span></label>{{ form.email }}</div>
+      <div class="field"><label for="id_title">Office held <span class="opt">(optional)</span></label>{{ form.title }}</div>
+      <div class="field"><label for="id_role">Role</label>{{ form.role }}<div class="hint">Officers see assigned cases and their topics. Leads see all cases and manage announcements. Administrators also manage the team.</div></div>
+      <div class="field"><span class="label">Topics an officer looks after</span><div class="check-grid">{{ form.portfolio }}</div></div>
+      <button class="btn btn-block" type="submit">Create account</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

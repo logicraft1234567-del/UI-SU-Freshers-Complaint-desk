@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Freshers' guide{% endblock %}
+{% block content %}
+<div class="wrap page-pad"><div style="max-width:820px;margin-inline:auto">
+  <div class="page-head" style="padding-top:.5rem"><h1>Freshers' guide</h1><p class="lede">Official guidance for settling in, written by the Students' Union.</p></div>
+  {% if sections %}
+  <div class="search-bar">{% icon 'search' %}<label class="sr-only" for="guide-q">Search the guide</label><input id="guide-q" class="input" type="search" placeholder="Search the guide" data-filter="#guide-list" data-filter-item="details"></div>
+  <div id="guide-list">
+    {% for s in sections %}
+    <details class="acc" id="g{{ s.pk }}"><summary><span>{{ s.title }}{% if s.summary %}<span class="sum">{{ s.summary }}</span>{% endif %}</span>{% icon 'chevron-down' 'chev' %}</summary><div class="body">{{ s.body|paragraphs }}</div></details>
+    {% endfor %}
+  </div>
+  <div class="empty" data-filter-empty hidden>{% icon 'search' %}<h3>Nothing matches that</h3><p>Try a different word, or ask the assistant.</p><a class="btn btn-ghost" href="{% url 'core:assistant' %}">Ask the assistant</a></div>
+  {% else %}
+  <div class="empty">{% icon 'book' %}<h3>The guide hasn’t been published yet</h3><p>Students' Union executives add guide sections from the admin area. In the meantime you can ask the assistant or contact the desk.</p><a class="btn" href="{% url 'core:contact' %}">Contact and help</a></div>
+  {% endif %}
+</div></div>
+{% endblock %}

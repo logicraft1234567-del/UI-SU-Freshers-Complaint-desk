@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Page not found{% endblock %}
+{% block content %}
+<div class="err-page wrap"><div>
+  <div class="path-icon" style="margin:0 auto 1rem">{% icon 'search' 'i-lg' %}</div>
+  <h1 style="font-size:2.4rem">We can’t find that page</h1>
+  <p class="lede" style="margin-inline:auto">The link may be old, or typed wrong. If you were looking for a complaint, use your reference code.</p>
+  <p><a class="btn" href="{% url 'complaints:track' %}">Track a complaint</a> <a class="btn btn-ghost" href="{% url 'core:home' %}">Go home</a></p>
+</div></div>
+{% endblock %}

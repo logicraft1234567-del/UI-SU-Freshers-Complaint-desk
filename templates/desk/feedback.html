@@ -1,0 +1,11 @@
+{% extends "desk/base_desk.html" %}{% load ui %}
+{% block title %}Feedback{% endblock %}
+{% block apptitle %}Feedback{% endblock %}
+{% block content %}
+<div class="desk-title desktop-only"><h1>Student feedback</h1></div>
+{% if items %}<div class="d-list">{% for f in items %}
+  <article class="item-card"><div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;margin-bottom:.4rem"><span class="badge no-dot badge-new">{{ f.get_kind_display }}</span>{% if f.rating %}<span class="small" aria-label="{{ f.rating }} out of 5 stars" style="color:var(--gold-700);font-weight:700">{{ f.rating }}/5 ★</span>{% endif %}<span class="small muted">{{ f.created_at|date:"j M Y, H:i" }}</span></div>
+    <p style="white-space:pre-wrap;margin:0">{{ f.message }}</p>{% if f.contact %}<p class="small muted" style="margin:.5rem 0 0">Reply to: {{ f.contact }}</p>{% endif %}
+    <div class="acts"><form method="post" action="{% url 'executive:feedback_review' f.pk %}">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit" data-no-load>{% if f.is_reviewed %}{% icon 'check' 'i-sm' %} Reviewed — undo{% else %}Mark as reviewed{% endif %}</button></form></div></article>{% endfor %}</div>
+{% else %}<div class="empty">{% icon 'star' %}<h3>No feedback yet</h3><p>Messages sent from the public Feedback page will show here.</p></div>{% endif %}
+{% endblock %}

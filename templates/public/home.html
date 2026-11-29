@@ -1,0 +1,109 @@
+{% extends "base.html" %}{% load static ui %}
+{% block title %}Tell the Students' Union what’s wrong{% endblock %}
+{% block content %}
+<section class="hero on-dark" data-hero>
+  <div class="wrap hero-grid">
+    <div>
+      <h1 aria-label="Something wrong on campus? Tell the Students' Union.">
+        <span class="w" style="--i:0" aria-hidden="true">Something</span>
+        <span class="w" style="--i:1" aria-hidden="true">wrong</span>
+        <span class="w" style="--i:2" aria-hidden="true">on</span>
+        <span class="w" style="--i:3" aria-hidden="true">campus?</span>
+        <span class="w" style="--i:4" aria-hidden="true">Tell</span>
+        <span class="w" style="--i:5" aria-hidden="true">the</span>
+        <span class="w" style="--i:6" aria-hidden="true">Students’</span>
+        <span class="w" style="--i:7" aria-hidden="true">Union.</span>
+      </h1>
+      <p class="lede">Report it with your name or without. You get a reference code, and you can follow every update from any phone. No account needed.</p>
+      <div class="hero-cta">
+        <a class="btn btn-gold btn-lg" href="{% url 'complaints:submit' %}">{% icon 'plus' %} Submit a complaint</a>
+        <a class="btn btn-ghost btn-lg" href="{% url 'complaints:track' %}">Track a complaint</a>
+      </div>
+      <p class="hero-note">{% icon 'shield-check' %}<span>In danger right now? Don’t wait for this portal. <a href="#emergency">See emergency help</a>.</span></p>
+    </div>
+    <div class="crest-stage" data-crest aria-hidden="true">
+      <div class="halo"></div><div class="rays"></div><div class="rays r2"></div>
+      <svg class="y-lines" viewBox="0 0 100 100" preserveAspectRatio="none"><path pathLength="1" d="M4 8 L50 56 L50 96"/><path pathLength="1" d="M96 8 L50 56"/><path pathLength="1" d="M50 56 L50 98"/></svg>
+      <img class="crest" src="{% static 'img/crest.png' %}" alt="" width="640" height="640">
+    </div>
+  </div>
+</section>
+
+<div class="wrap">
+  <div class="paths">
+    <a class="path-tile path-submit" href="{% url 'complaints:submit' %}">
+      <span class="path-icon">{% icon 'message' 'i-lg' %}</span>
+      <h2>Submit a complaint</h2>
+      <p>Takes about three minutes on a phone. Choose a topic, say what happened, and decide whether to share your name.</p>
+      {% if categories %}<div class="cat-chips">{% for c in categories|slice:":6" %}<span>{{ c.name }}</span>{% endfor %}</div>{% endif %}
+      <span class="go">Start a complaint {% icon 'arrow-right' %}</span>
+    </a>
+    <div class="path-tile path-track">
+      <span class="path-icon">{% icon 'search' 'i-lg' %}</span>
+      <h2>Already filed? Track it</h2>
+      <p>Enter the code you saved to see where your complaint stands.</p>
+      <form method="post" action="{% url 'complaints:track' %}" data-code-form>{% csrf_token %}
+        <label class="sr-only" for="home-ref">Reference code</label>
+        <input id="home-ref" name="reference" class="input code-input" placeholder="UD-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+        <button class="btn btn-block" type="submit">Track complaint</button>
+      </form>
+    </div>
+    <a class="path-tile path-ai" href="{% url 'core:assistant' %}">
+      <span class="spark">{% icon 'sparkles' %}</span>
+      <span class="path-icon">{% icon 'sparkles' 'i-lg' %}</span>
+      <h2>Ask the assistant</h2>
+      <p>Questions about registration, hostels or where to go? Get an answer from the official guide.</p>
+      <span class="go">Start chatting {% icon 'arrow-right' %}</span>
+    </a>
+  </div>
+
+  <nav class="explore" aria-label="Find official information">
+    <a href="{% url 'core:guide' %}">{% icon 'book' 'i-lg' %}<span><b>Freshers' guide</b><span class="sub">Settling in, step by step</span></span>{% icon 'chevron-right' 'chev' %}</a>
+    <a href="{% url 'core:announcements' %}">{% icon 'megaphone' 'i-lg' %}<span><b>Announcements</b><span class="sub">News from the Union</span></span>{% icon 'chevron-right' 'chev' %}</a>
+    <a href="{% url 'core:map' %}">{% icon 'map' 'i-lg' %}<span><b>Campus map</b><span class="sub">Find your way around</span></span>{% icon 'chevron-right' 'chev' %}</a>
+    <a href="{% url 'core:directory' %}">{% icon 'phone' 'i-lg' %}<span><b>Campus directory</b><span class="sub">Offices and contacts</span></span>{% icon 'chevron-right' 'chev' %}</a>
+  </nav>
+
+  <section class="section" aria-labelledby="how">
+    <h2 id="how">What happens after you submit</h2>
+    <div class="steps" data-steps>
+      <div class="step"><h3>You send it</h3><p>Pick a topic, describe what happened and say how urgent it feels. Add photos or a PDF if you have them.</p></div>
+      <div class="step"><h3>An executive picks it up</h3><p>Emergency and urgent complaints are placed at the front of the queue. Only authorised executives can open it.</p></div>
+      <div class="step"><h3>You follow it with your code</h3><p>Replies and status changes appear on your tracking page. You can answer follow-up questions there too.</p></div>
+    </div>
+  </section>
+
+  <section class="section" id="emergency" aria-labelledby="em-h">
+    <div class="safety">
+      <div>
+        <h2 id="em-h">If someone is in danger, don’t wait for the portal</h2>
+        <p class="muted" style="margin:0">{{ site.monitoring_notice }} Submitting a complaint does not guarantee emergency help.</p>
+      </div>
+      <div>{% include "partials/emergency.html" %}</div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="news-h">
+    <div class="section-head"><h2 id="news-h">Latest announcements</h2><a href="{% url 'core:announcements' %}">See all</a></div>
+    {% if announcements %}
+    <div class="cards three">{% for a in announcements %}
+      <a class="news-item" href="{% url 'core:announcement' a.pk %}">
+        {% if a.is_pinned %}<span class="pin">{% icon 'star' 'i-sm' %} Pinned</span>{% endif %}
+        <h3>{{ a.title }}</h3><p>{{ a.excerpt }}</p><time datetime="{{ a.published_at|date:'c' }}">{{ a.published_at|date:"j M Y" }}</time>
+      </a>{% endfor %}</div>
+    {% else %}
+    <div class="empty" style="margin-top:1.25rem">{% icon 'megaphone' %}<h3>No announcements yet</h3><p>When the Students' Union posts news for freshers, it will show up here.</p></div>
+    {% endif %}
+  </section>
+
+  <section class="section" aria-labelledby="guide-h">
+    <div class="section-head"><h2 id="guide-h">From the Freshers' guide</h2><a href="{% url 'core:guide' %}">Open the guide</a></div>
+    {% if guide %}
+    <div class="cards" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">{% for g in guide %}
+      <a class="news-item" href="{% url 'core:guide' %}#g{{ g.pk }}"><h3>{{ g.title }}</h3><p>{{ g.summary|default:g.body|truncatechars:110 }}</p></a>{% endfor %}</div>
+    {% else %}
+    <div class="empty" style="margin-top:1.25rem">{% icon 'book' %}<h3>The guide is being written</h3><p>Union executives add guide sections from the admin area. Until then, the assistant and the contact page can point you the right way.</p><a class="btn btn-ghost" href="{% url 'core:contact' %}">Contact and help</a></div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

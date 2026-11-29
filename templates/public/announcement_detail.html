@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}{{ a.title }}{% endblock %}
+{% block content %}
+<div class="wrap page-pad"><article class="prose" style="margin-inline:auto">
+  <a href="{% url 'core:announcements' %}" class="small">{% icon 'arrow-left' 'i-sm' %} All announcements</a>
+  <h1 style="font-size:clamp(1.8rem,1.3rem + 2.5vw,2.8rem);margin-top:1rem">{{ a.title }}</h1>
+  <p class="muted"><time datetime="{{ a.published_at|date:'c' }}">{{ a.published_at|date:"l, j F Y" }}</time></p>
+  {{ a.body|paragraphs }}
+</article></div>
+{% endblock %}

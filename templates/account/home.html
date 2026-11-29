@@ -1,0 +1,32 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}My complaints{% endblock %}
+{% block content %}
+<div class="wrap page-pad"><div class="flow">
+  <div class="page-head" style="padding-top:.5rem"><h1>My complaints</h1><p class="lede">Hello, {{ request.user.first_name }}. Everything you saved to this account is here.</p></div>
+  <a class="btn btn-lg" href="{% url 'complaints:submit' %}">{% icon 'plus' %} New complaint</a>
+
+  <section style="margin-top:1.8rem">
+  {% if items %}<div class="d-list" style="display:grid;gap:.8rem">{% for c in items %}
+    <div class="news-item" style="cursor:default">
+      <div style="display:flex;justify-content:space-between;gap:.8rem;align-items:flex-start"><h3 style="margin:0"><a href="{% url 'complaints:detail' c.reference %}" style="color:inherit;text-decoration:none">{{ c.subject }}</a></h3><span class="badge badge-{{ c.status }}">{{ c.get_status_display }}</span></div>
+      <p style="margin:.4rem 0 .6rem" class="small"><span class="mono">{{ c.reference }}</span> · {{ c.category.name }} · updated {{ c.activity_at|date:"j M, H:i" }}{% if c.replies %} · <b style="color:var(--royal-700)">{{ c.replies }} repl{{ c.replies|pluralize:"y,ies" }} from the Union</b>{% endif %}</p>
+      <div style="display:flex;gap:.5rem;flex-wrap:wrap"><a class="btn btn-sm" href="{% url 'complaints:detail' c.reference %}">Open</a>
+        <form method="post" action="{% url 'complaints:account_remove' c.reference %}">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit" data-no-load>Remove from account</button></form></div>
+    </div>{% endfor %}</div>
+  {% else %}<div class="empty">{% icon 'inbox' %}<h3>Nothing saved yet</h3><p>When you submit a complaint while signed in, it appears here. Already filed one as a guest? Add it below with its code.</p></div>{% endif %}
+  </section>
+
+  <section class="panel" style="margin-top:1.8rem"><h2 style="font-size:1.2rem">Add a complaint by its code</h2>
+    <form method="post" action="{% url 'complaints:account_add' %}" data-code-form>{% csrf_token %}
+      <div class="field" style="margin-bottom:.8rem"><label class="sr-only" for="add-ref">Reference code</label><input class="input code-input" id="add-ref" name="reference" placeholder="UD-XXXX-XXXX-XXXX" autocomplete="off" required></div>
+      <button class="btn btn-ghost btn-block" type="submit">Add to my account</button></form></section>
+
+  <section class="panel" style="margin-top:1rem"><h2 style="font-size:1.2rem">Your account</h2>
+    <p class="small muted">Signed in as {{ request.user.email }}.</p>
+    <div style="display:flex;gap:.6rem;flex-wrap:wrap"><form method="post" action="{% url 'complaints:logout' %}">{% csrf_token %}<button class="btn btn-ghost" type="submit" data-no-load>{% icon 'logout' %} Sign out</button></form></div>
+    <details class="acc" style="margin:1rem 0 0"><summary style="font-size:var(--fs-md)"><span>Delete my account</span>{% icon 'chevron-down' 'chev' %}</summary><div class="body">
+      <p class="small">Your account and sign-in are removed. Your complaints are <b>not</b> deleted. They stay with the Union and still work with their reference codes, but they’ll no longer be linked to you.</p>
+      <form method="post" action="{% url 'complaints:account_delete' %}" data-confirm-always>{% csrf_token %}<div class="field"><label for="dpw">Confirm with your password</label><input class="input" id="dpw" type="password" name="password" autocomplete="current-password" required></div><button class="btn btn-danger" type="submit" data-no-load>Delete my account</button></form></div></details>
+  </section>
+</div></div>
+{% endblock %}

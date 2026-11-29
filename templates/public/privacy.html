@@ -1,0 +1,42 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Privacy notice{% endblock %}
+{% block content %}
+<div class="wrap page-pad"><div class="prose" style="margin-inline:auto">
+  <div class="page-head" style="padding-top:.5rem"><h1>Privacy notice</h1><p class="lede">What this site collects, who can see it, and what we can’t promise. Written in plain language.</p></div>
+  <h2>Who runs this</h2>
+  <p>The Freshers Complaint Desk is run by the {{ site.organisation_name }}.{% if site.desk_email %} Questions about your data: <a href="mailto:{{ site.desk_email }}">{{ site.desk_email }}</a>.{% endif %}</p>
+  <h2>What we collect when you submit a complaint</h2>
+  <ul>
+    <li>The topic, title, description, location and urgency you enter.</li>
+    <li>Any photos or PDFs you attach. Photos are re-saved without location, device and time metadata.</li>
+    <li>Your name, email and phone, <b>only if you choose “Share my details”</b>. Anonymous complaints don’t ask for these.</li>
+    <li>A random reference code that lets you track the complaint.</li>
+  </ul>
+  <p>We don’t store your IP address with your complaint. To limit spam, the server briefly counts attempts per device, using a scrambled value that can’t be turned back into an address.</p>
+  <h2>Who can see it</h2>
+  <p>Only signed-in UI'SU executives who are assigned to your complaint, who look after its topic, or who are lead executives and administrators. Evidence files are stored privately and are only opened for authorised executives. Each time a file is opened, the action is logged. Internal executive notes are never shown to students.</p>
+  <h2>What anonymous does and doesn’t mean</h2>
+  <ul>
+    <li>We don’t ask who you are, and we can’t look up your identity from a reference code.</li>
+    <li>You may still be identifiable from what you write (names, rooms, times) or from what a photo shows.</li>
+    <li>We can’t guarantee that nobody can work out who you are. Share only what is needed.</li>
+  </ul>
+  <h2>Accounts (optional)</h2>
+  <p>You never need an account to submit or track a complaint. If you create one, we store your first name, email and a scrambled (hashed) password. When you tick “Save this complaint to my account”, we record which account the complaint belongs to so it appears in <b>My complaints</b>.</p>
+  <ul>
+    <li>Executives are never shown that link, even when you choose to stay anonymous.</li>
+    <li>The link exists in the database, so a system administrator with direct database access could technically see it. If that matters for a complaint, submit it as a guest.</li>
+    <li>You can remove a complaint from your account, or delete your account, at any time. Complaints are not deleted; they are just unlinked from you.</li>
+  </ul>
+  <h2>Cookies</h2>
+  <p>We use only the cookies needed to keep the site secure: one to protect forms from forgery, and, for executives, one to keep signed-in users (students with accounts, and executives) signed in. There is no advertising or analytics tracking.</p>
+  <h2>The AI assistant</h2>
+  <p>Questions you type into the assistant are sent to Groq, an AI provider, together with published guide content, to produce an answer. The assistant has no access to complaints. Please don’t type personal details into it. Conversations are not saved by this site.</p>
+  <h2>How long we keep things</h2>
+  <p>{% if site.retention_note %}{{ site.retention_note|linebreaksbr }}{% else %}The Students' Union hasn’t published a retention period yet. Ask the desk before you rely on any particular deletion timeline.{% endif %}</p>
+  <h2>Speed and monitoring</h2>
+  <p>{{ site.monitoring_notice }} This portal can’t guarantee a reply time or emergency help.</p>
+  <h2>Your choices</h2>
+  <p>You can stay anonymous, add or skip evidence, and stop at any time. To ask about your data, contact the desk through the <a href="{% url 'core:contact' %}">contact page</a> and quote your reference code.</p>
+</div></div>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% load ui %}
+<div class="case-info">
+  <h3>Actions</h3>
+  <div class="ctrl">
+    <form method="post" action="{% url 'executive:case_status' c.reference %}" data-confirm-values="resolved,closed" data-confirm-title="Change status?" data-confirm-text="The student will see this on their tracking page.">{% csrf_token %}
+      <label class="label" for="st-{{ sheet }}">Status</label>
+      <select class="select" id="st-{{ sheet }}" name="status">{% for v, l in statuses %}<option value="{{ v }}" {% if c.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+      <button class="btn btn-ghost btn-sm" type="submit" data-no-load>Update status</button>
+    </form>
+    <form method="post" action="{% url 'executive:case_urgency' c.reference %}">{% csrf_token %}
+      <label class="label" for="ur-{{ sheet }}">Urgency</label>
+      <select class="select" id="ur-{{ sheet }}" name="urgency">{% for v, l in urgencies %}<option value="{{ v }}" {% if c.urgency == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select>
+      <button class="btn btn-ghost btn-sm" type="submit" data-no-load>Update urgency</button>
+    </form>
+    <form method="post" action="{% url 'executive:case_assign' c.reference %}">{% csrf_token %}
+      <label class="label" for="as-{{ sheet }}">{% if is_lead %}Assign to{% else %}Hand over to{% endif %}</label>
+      <select class="select" id="as-{{ sheet }}" name="assignee">
+        <option value="">{% if c.assigned_to %}Unassign{% else %}Nobody yet{% endif %}</option>
+        {% for u in execs %}<option value="{{ u.pk }}" {% if c.assigned_to_id == u.pk %}selected{% endif %}>{{ u|person }}{% if u == request.user %} (me){% endif %}{% if u.exec_profile.title %} — {{ u.exec_profile.title }}{% endif %}</option>{% endfor %}
+      </select>
+      <textarea class="textarea" name="note" rows="2" maxlength="600" placeholder="{% if is_lead %}Handover note (optional){% else %}Why are you handing this over? Required when referring to someone else.{% endif %}"></textarea>
+      <div style="display:flex;gap:.5rem">
+        {% if c.assigned_to_id != request.user.pk %}<button class="btn btn-sm" style="flex:1" type="submit" name="assignee" value="{{ request.user.pk }}" data-no-load>Take this case</button>{% endif %}
+        <button class="btn btn-ghost btn-sm" style="flex:1" type="submit" data-no-load>{% if is_lead %}Assign{% else %}Refer{% endif %}</button>
+      </div>
+    </form>
+  </div>
+
+  <h3>Details</h3>
+  <dl class="facts">
+    <div class="info-ref"><dt>Reference</dt><dd class="mono">{{ c.reference }}</dd></div>
+    <div><dt>Topic</dt><dd>{{ c.category.name }}</dd></div>
+    <div><dt>Submitted</dt><dd>{{ c.created_at|date:"j M Y, H:i" }}</dd></div>
+    <div><dt>First reply</dt><dd>{% if c.first_response_at %}{{ c.first_response_at|date:"j M, H:i" }}{% else %}Not yet{% endif %}</dd></div>
+    <div><dt>Assigned to</dt><dd>{% if c.assigned_to %}{{ c.assigned_to|person }}{% else %}Nobody{% endif %}</dd></div>
+    <div><dt>Reporting as</dt><dd>{{ c.display_name }}</dd></div>
+    {% if not c.is_anonymous %}
+    <div class="wide"><dt>Contact (private)</dt><dd>{% if c.contact_email %}<a href="mailto:{{ c.contact_email }}">{{ c.contact_email }}</a><br>{% endif %}{% if c.contact_phone %}<a href="tel:{{ c.contact_phone|telhref }}">{{ c.contact_phone }}</a>{% endif %}</dd></div>
+    {% endif %}
+  </dl>
+
+  <h3>Evidence</h3>
+  {% if evidence %}
+  <div class="ev-grid">{% for e in evidence %}
+    <a class="ev" href="{% url 'executive:evidence' e.pk %}" target="_blank" rel="noopener" title="{{ e.original_name }}">
+      {% if e.is_image %}<img src="{% url 'executive:evidence' e.pk %}" alt="Evidence: {{ e.original_name }}" loading="lazy">{% else %}<span class="doc">{% icon 'file' 'i-lg' %}<span>{{ e.original_name|truncatechars:18 }}</span></span>{% endif %}
+    </a>{% endfor %}</div>
+  <p class="hint">Opening a file is recorded in the activity history.</p>
+  {% else %}<p class="muted small" style="margin:0">The student didn’t attach any files.</p>{% endif %}
+
+  <h3>Activity history</h3>
+  <ul class="hist">{% for a in history %}<li>{{ a.detail|default:a.verb }}{% if a.actor %}<span class="who"> · {{ a.actor|person }}</span>{% endif %}<time>{{ a.created_at|date:"j M Y, H:i" }}</time></li>{% empty %}<li class="muted">No activity yet.</li>{% endfor %}</ul>
+</div>

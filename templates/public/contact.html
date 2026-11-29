@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Contact and help{% endblock %}
+{% block content %}
+<div class="wrap page-pad">
+  <div class="page-head" style="padding-top:.5rem"><h1>Contact and help</h1><p class="lede">The fastest route for most things is a complaint with a reference code. Use these details for anything else.</p></div>
+  <div class="two-col">
+    <section class="panel"><h2 style="font-size:1.3rem">The Freshers Desk</h2>
+      {% if site.desk_email or site.desk_phone or site.office_location or site.office_hours %}
+      <ul class="menu-list">
+        {% if site.desk_email %}<li><a href="mailto:{{ site.desk_email }}">{% icon 'mail' %} {{ site.desk_email }}</a></li>{% endif %}
+        {% if site.desk_phone %}<li><a href="tel:{{ site.desk_phone|telhref }}">{% icon 'phone' %} {{ site.desk_phone }}</a></li>{% endif %}
+        {% if site.office_location %}<li><span style="display:flex;gap:.9rem;padding:.9rem .4rem">{% icon 'map-pin' %} {{ site.office_location }}</span></li>{% endif %}
+        {% if site.office_hours %}<li><span style="display:flex;gap:.9rem;padding:.9rem .4rem">{% icon 'clock' %} {{ site.office_hours }}</span></li>{% endif %}
+      </ul>
+      {% else %}<div class="empty" style="padding:1.5rem 1rem">{% icon 'mail' %}<h3>Contact details aren’t published yet</h3><p>The Students' Union adds the official desk email, phone and office hours from the admin area.</p></div>{% endif %}
+      <div class="alert alert-warn" style="margin-top:1rem">{% icon 'clock' %}<p>{{ site.monitoring_notice }}{% if site.response_target %} Target reply time: {{ site.response_target }}.{% endif %}</p></div>
+    </section>
+    <section class="panel" style="border-left:6px solid var(--crimson-600)"><h2 style="font-size:1.3rem">Emergency</h2>
+      <p class="muted small">This portal is not an emergency service. If someone is in immediate danger, don’t wait for a reply.</p>
+      {% include "partials/emergency.html" %}</section>
+  </div>
+  <section class="section" style="padding-top:2.2rem"><h2>Common questions</h2>
+    {% if faqs %}{% for f in faqs %}<details class="acc"><summary><span>{{ f.question }}</span>{% icon 'chevron-down' 'chev' %}</summary><div class="body">{{ f.answer|paragraphs }}</div></details>{% endfor %}
+    {% else %}<div class="empty">{% icon 'info' %}<h3>No questions added yet</h3><p>Ask the assistant, or send feedback and tell us what should be here.</p><a class="btn btn-ghost" href="{% url 'core:assistant' %}">Ask the assistant</a></div>{% endif %}
+  </section>
+</div>
+{% endblock %}

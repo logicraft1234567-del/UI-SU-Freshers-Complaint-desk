@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Announcements{% endblock %}
+{% block content %}
+<div class="wrap page-pad"><div style="max-width:820px;margin-inline:auto">
+  <div class="page-head" style="padding-top:.5rem"><h1>Announcements</h1><p class="lede">News and notices from the Students' Union.</p></div>
+  {% if items %}<div class="cards" style="grid-template-columns:1fr">{% for a in items %}
+    <a class="news-item" href="{% url 'core:announcement' a.pk %}">{% if a.is_pinned %}<span class="pin">{% icon 'star' 'i-sm' %} Pinned</span>{% endif %}<h3>{{ a.title }}</h3><p>{{ a.excerpt }}</p><time datetime="{{ a.published_at|date:'c' }}">{{ a.published_at|date:"j F Y" }}</time></a>{% endfor %}</div>
+  {% else %}<div class="empty">{% icon 'megaphone' %}<h3>No announcements yet</h3><p>When the Students' Union posts news for freshers, it will appear here.</p></div>{% endif %}
+</div></div>
+{% endblock %}

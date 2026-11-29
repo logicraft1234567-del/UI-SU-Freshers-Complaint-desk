@@ -1,0 +1,11 @@
+{% extends "desk/base_desk.html" %}{% load ui %}
+{% block title %}Activity log{% endblock %}
+{% block apptitle %}Activity log{% endblock %}
+{% block content %}
+<div class="desk-title desktop-only"><h1>Activity log</h1></div>
+<div class="chips"><a class="chip {% if not verb %}is-on{% endif %}" href="{% url 'executive:activity' %}">All</a>{% for v in verbs %}<a class="chip {% if v == verb %}is-on{% endif %}" href="?verb={{ v }}">{{ v }}</a>{% endfor %}</div>
+<section class="d-panel"><div class="table-wrap"><table class="d-table"><thead><tr><th>When</th><th>Who</th><th>What</th><th>Case</th><th>IP</th></tr></thead><tbody>
+{% for a in page.object_list %}<tr><td class="small" style="white-space:nowrap">{{ a.created_at|date:"j M Y H:i" }}</td><td>{{ a.actor|person:"—" }}</td><td><b>{{ a.verb }}</b>{% if a.detail %}<br><span class="muted small">{{ a.detail }}</span>{% endif %}</td><td>{% if a.complaint %}<a class="mono small" href="{% url 'executive:case' a.complaint.reference %}">{{ a.complaint.reference }}</a>{% endif %}</td><td class="small muted">{{ a.ip_address|default:"" }}</td></tr>
+{% empty %}<tr><td colspan="5" class="muted">Nothing logged yet.</td></tr>{% endfor %}</tbody></table></div>
+{% if page.has_other_pages %}<p style="display:flex;gap:.6rem;justify-content:center;margin:1rem 0 0">{% if page.has_previous %}<a class="btn btn-ghost btn-sm" href="?page={{ page.previous_page_number }}{% if verb %}&verb={{ verb }}{% endif %}">Newer</a>{% endif %}{% if page.has_next %}<a class="btn btn-ghost btn-sm" href="?page={{ page.next_page_number }}{% if verb %}&verb={{ verb }}{% endif %}">Older</a>{% endif %}</p>{% endif %}</section>
+{% endblock %}

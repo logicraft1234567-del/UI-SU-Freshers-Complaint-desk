@@ -1,0 +1,25 @@
+{% extends "desk/base_desk.html" %}{% load ui %}
+{% block title %}Analytics{% endblock %}
+{% block apptitle %}Analytics{% endblock %}
+{% block content %}
+<div class="desk-title"><h1 class="desktop-only">Analytics and reports</h1><a class="btn btn-ghost" href="{% url 'executive:analytics_export' %}" download>{% icon 'download' %} Export CSV</a></div>
+{% if total == 0 %}<div class="empty">{% icon 'chart' %}<h3>No data yet</h3><p>Charts and response times appear once students start submitting complaints.</p></div>
+{% else %}
+<div class="stat-grid">
+  <div class="stat"><b data-count-up="{{ total }}">{{ total }}</b><span>Total complaints</span></div>
+  <div class="stat"><b data-count-up="{{ open }}">{{ open }}</b><span>Open now</span></div>
+  <div class="stat"><b>{% if resolution_rate is None %}–{% else %}{{ resolution_rate }}%{% endif %}</b><span>Resolved or closed</span></div>
+  <div class="stat"><b>{% if median_hours is None %}–{% elif median_hours < 1 %}&lt;1h{% elif median_hours < 48 %}{{ median_hours|floatformat:0 }}h{% else %}{% widthratio median_hours 24 1 %}d{% endif %}</b><span>Median time to first reply</span></div>
+</div>
+{% if unanswered %}<div class="alert alert-warn" style="margin-bottom:1.1rem">{% icon 'clock' %}<p><b>{{ unanswered }} open complaint{{ unanswered|pluralize }}</b> {{ unanswered|pluralize:"has,have" }} not had a first reply.</p></div>{% endif %}
+<section class="d-panel"><h2>Complaints received, last 30 days</h2>
+  <div class="spark-bars" role="img" aria-label="Daily complaints for the last 30 days">{% for d, n in series %}<i data-h="{% widthratio n peak 100 %}" class="{% if n == 0 %}zero{% endif %}" title="{{ d|date:'j M' }}: {{ n }}"></i>{% endfor %}</div>
+  <div class="spark-axis"><span>{{ series.0.0|date:"j M" }}</span><span>Peak {{ peak }} a day</span><span>Today</span></div></section>
+<div class="two-col">
+  <section class="d-panel"><h2>By status</h2>{% for label, n, val in by_status %}<div class="bar-row"><span>{{ label }}</span><span class="track"><span class="fill {% if val == 'resolved' %}green{% elif val == 'awaiting_student' %}gold{% endif %}" data-w="{% widthratio n total 100 %}"></span></span><b>{{ n }}</b></div>{% endfor %}</section>
+  <section class="d-panel"><h2>By urgency</h2>{% for label, n, val in by_urgency %}<div class="bar-row"><span>{{ label }}</span><span class="track"><span class="fill {% if val == 'emergency' %}red{% elif val == 'urgent' %}gold{% endif %}" data-w="{% widthratio n total 100 %}"></span></span><b>{{ n }}</b></div>{% endfor %}
+    <p class="small muted" style="margin:.8rem 0 0">{{ anon }} of {{ total }} complaint{{ total|pluralize }} {{ anon|pluralize:"was,were" }} anonymous.</p></section>
+</div>
+<section class="d-panel" style="margin-top:1.1rem"><h2>By topic</h2>{% for c in cats %}<div class="bar-row"><span>{{ c.category__name }}</span><span class="track"><span class="fill" data-w="{% widthratio c.n cat_max 100 %}"></span></span><b>{{ c.n }}</b></div>{% endfor %}</section>
+{% endif %}
+{% endblock %}

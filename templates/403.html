@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Not allowed{% endblock %}
+{% block content %}
+<div class="err-page wrap"><div>
+  <div class="path-icon" style="margin:0 auto 1rem">{% icon 'lock' 'i-lg' %}</div>
+  <h1 style="font-size:2.2rem">You don’t have access to this</h1>
+  <p class="lede" style="margin-inline:auto">Your role doesn’t include this page. If you think it should, ask a UI'SU administrator.</p>
+  <p><a class="btn" href="{% url 'executive:overview' %}">Back to the dashboard</a> <a class="btn btn-ghost" href="{% url 'core:home' %}">Public site</a></p>
+</div></div>
+{% endblock %}

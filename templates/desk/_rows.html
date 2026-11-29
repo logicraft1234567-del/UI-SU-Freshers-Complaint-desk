@@ -1,0 +1,24 @@
+{% load ui %}
+{% for c in page.object_list %}
+<a class="row {% if c.is_unread %}is-unread{% endif %} {% if selected and selected.pk == c.pk %}is-selected{% endif %}" href="{% url 'executive:case' c.reference %}?from={{ scope }}">
+  <span class="avatar {{ c.urgency|urgency_class }}">{% if c.urgency == 'emergency' %}{% icon 'alert' %}{% else %}{% icon c.category.icon %}{% endif %}</span>
+  <span class="row-body">
+    <span class="row-top"><span class="subj">{{ c.subject }}</span><time datetime="{{ c.activity_at|date:'c' }}">{{ c.activity_at|chat_time }}</time></span>
+    <span class="row-mid"><span class="prev">{% if c.last_kind == 'exec' %}You: {% endif %}{{ c.last_body|default:c.description }}</span>{% if c.is_unread %}<span class="unread-dot" role="img" aria-label="Unread">.</span>{% endif %}</span>
+    <span class="row-meta"><span class="mono">{{ c.reference }}</span><span class="badge badge-{{ c.status }}">{{ c.get_status_display }}</span>{% if c.urgency != 'routine' %}<span class="badge no-dot badge-{{ c.urgency }}">{{ c.get_urgency_display }}</span>{% endif %}<span class="you">{% if c.assigned_to %}{% icon 'user' 'i-sm' %}{{ c.assigned_to.first_name|default:c.assigned_to.username }}{% else %}Unassigned{% endif %}</span></span>
+  </span>
+</a>
+{% empty %}
+<div class="rows-empty">
+  {% if active_filters or f.q or f.unread or f.who or f.status != 'open' %}
+  <div class="empty">{% icon 'search' %}<h3>No cases match</h3><p>Try clearing a filter or searching for something else.</p><a class="btn btn-ghost btn-sm" href="{% url scope_url %}">Clear filters</a></div>
+  {% elif scope == 'urgent' %}
+  <div class="empty">{% icon 'shield-check' %}<h3>No urgent cases</h3><p>Nothing marked urgent or emergency is open among the cases you can see.</p></div>
+  {% elif scope == 'mine' %}
+  <div class="empty">{% icon 'user' %}<h3>Nothing assigned to you</h3><p>Cases you take or are given will show here. Open a case and choose “Take this case”.</p></div>
+  {% else %}
+  <div class="empty">{% icon 'inbox' %}<h3>No complaints yet</h3><p>New complaints from students will appear here as soon as they’re submitted.</p></div>
+  {% endif %}
+</div>
+{% endfor %}
+{% if page.has_next %}<div class="more-row"><button type="button" class="btn btn-ghost btn-sm" data-more="{{ page.next_page_number }}">Load more</button></div>{% endif %}

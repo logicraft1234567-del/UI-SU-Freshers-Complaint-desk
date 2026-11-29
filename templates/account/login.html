@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<div class="wrap page-pad"><div class="code-card">
+  <div class="page-head" style="text-align:center"><h1>Sign in</h1><p class="lede" style="margin-inline:auto">Your account keeps your complaints in one place, so you never have to hunt for a reference code.</p></div>
+  <form class="panel" method="post" novalidate>{% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    {% if error %}<div class="alert alert-danger" style="margin-bottom:1rem" role="alert">{% icon 'alert' %}<p>{{ error }}</p></div>{% endif %}
+    <div class="field"><label for="e">Email</label><input class="input" id="e" type="email" name="email" value="{{ email }}" autocomplete="email" required autofocus></div>
+    <div class="field"><label for="p">Password</label><input class="input" id="p" type="password" name="password" autocomplete="current-password" required></div>
+    <button class="btn btn-lg btn-block" type="submit">Sign in</button>
+  </form>
+  <p style="text-align:center;margin-top:1.2rem">New here? <a href="{% url 'complaints:register' %}{% if next %}?next={{ next|urlencode }}{% endif %}"><b>Create an account</b></a></p>
+  <p style="text-align:center"><a href="{% url 'complaints:submit' %}?guest=1">Continue as a guest instead</a></p>
+  <p class="hint" style="text-align:center">Forgot your password? There is no email reset yet. Ask the Students' Union desk, or continue as a guest.</p>
+</div></div>
+{% endblock %}

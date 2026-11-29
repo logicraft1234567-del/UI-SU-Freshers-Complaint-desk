@@ -1,0 +1,66 @@
+{% extends "desk/base_desk.html" %}{% load ui static %}
+{% block title %}{{ c.subject }}{% endblock %}
+{% block bodyclass %}split-body in-case{% endblock %}
+{% block apptitle %}{{ title }}{% endblock %}
+{% block content %}
+<div class="split">
+  <section class="split-list" aria-label="{{ title }}">{% include "desk/_list.html" %}</section>
+
+  <section class="split-pane" aria-label="Case {{ c.reference }}">
+    <div class="case-view">
+      <header class="case-head on-dark"><div class="case-head-in">
+        <a class="ab-btn back-btn" href="{% url scope_url %}" aria-label="Back to {{ title }}">{% icon 'arrow-left' %}</a>
+        <span class="avatar {{ c.urgency|urgency_class }}" style="width:42px;height:42px;flex:none">{% if c.urgency == 'emergency' %}{% icon 'alert' %}{% else %}{% icon c.category.icon %}{% endif %}</span>
+        <div class="t"><b>{{ c.subject }}</b><small><span class="mono">{{ c.reference }}</span><span class="badge badge-{{ c.status }}">{{ c.get_status_display }}</span>{% if c.urgency != 'routine' %}<span class="badge no-dot badge-{{ c.urgency }}">{{ c.get_urgency_display }}</span>{% endif %}</small></div>
+        <button type="button" class="ab-btn info-toggle" data-sheet-open="info-sheet" aria-label="Case details and actions">{% icon 'sliders' %}</button>
+      </div></header>
+
+      <div class="case-scroll" id="case-scroll"><div class="stream" id="thread">
+        {% for i in thread %}
+          {% if i.type == 'day' %}<span class="day-chip">{{ i.at|date:"j F Y" }}</span>
+          {% elif i.type == 'opening' %}
+            <div class="bubble opening">
+              <div class="tags"><span class="badge no-dot badge-routine">{{ c.category.name }}</span><span class="badge no-dot badge-routine">{{ c.display_name }}</span>{% if c.location %}<span class="badge no-dot badge-routine">{% icon 'map-pin' 'i-sm' %} {{ c.location }}</span>{% endif %}</div>
+              <h3>{{ c.subject }}</h3><p>{{ c.description }}</p>
+              {% if evidence %}<p class="small muted" style="margin-top:.5rem">{% icon 'paperclip' 'i-sm' %} {{ evidence|length }} file{{ evidence|length|pluralize }} attached — see Details</p>{% endif %}
+              <time>{{ c.created_at|date:"H:i" }}</time>
+            </div>
+          {% elif i.type == 'student' %}<div class="bubble from-desk"><div class="who">{{ c.display_name }}</div><p>{{ i.m.body }}</p><time>{{ i.at|date:"H:i" }}</time></div>
+          {% elif i.type == 'exec' %}<div class="bubble to-student"><div class="who">Reply to student · {{ i.m.author|person:"Executive" }}</div><p>{{ i.m.body }}</p><time>{{ i.at|date:"H:i" }}</time></div>
+          {% elif i.type == 'note' %}<div class="bubble note"><div class="who">{% icon 'lock' 'i-sm' %} Internal note · students can’t see this</div><p>{{ i.m.body }}</p><time>{{ i.m.author|person }} · {{ i.at|date:"H:i" }}</time></div>
+          {% elif i.type == 'event' %}<div class="event-chip">{{ i.a.detail }}{% if i.a.actor %} · {{ i.a.actor|person }}{% endif %}<time>{{ i.at|date:"H:i" }}</time></div>
+          {% endif %}
+        {% endfor %}
+        <span id="thread-end"></span>
+      </div></div>
+
+      {% if c.status == 'closed' %}
+      <div class="desk-composer"><p class="composer-hint" style="text-align:center;margin:0">This case is closed. Change the status in <b>Details</b> to reopen it.</p></div>
+      {% else %}
+      <div class="desk-composer" data-desk-composer>
+        <div class="mode-tabs" role="tablist" aria-label="Message type">
+          <button type="button" role="tab" data-mode="exec" aria-selected="true">{% icon 'send' 'i-sm' %} Reply to student</button>
+          <button type="button" role="tab" data-mode="note" aria-selected="false">{% icon 'lock' 'i-sm' %} Internal note</button>
+        </div>
+        <p class="composer-hint only-note">Only executives can see notes. They never appear on the student’s tracking page.</p>
+        <form id="msg-form" method="post" action="{% url 'executive:case_message' c.reference %}" novalidate>{% csrf_token %}
+          <input type="hidden" name="kind" value="exec">
+          <label class="sr-only" for="body">Message</label>
+          <textarea class="textarea" id="body" name="body" rows="1" maxlength="4000" placeholder="Reply to the student…" data-ph-exec="Reply to the student…" data-ph-note="Private note for executives…" required></textarea>
+          <button class="send" type="submit" aria-label="Send" data-no-load>{% icon 'send' %}</button>
+        </form>
+        <div class="composer-opts only-reply"><label><input type="checkbox" name="await_reply" value="1" form="msg-form" data-await> Ask the student to reply</label></div>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+
+  <aside class="case-info-col" aria-label="Case details">{% include "desk/_case_info.html" with sheet=False %}</aside>
+</div>
+
+<div class="sheet side case-info-sheet" id="info-sheet" role="dialog" aria-modal="true" aria-label="Case details and actions">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">Case details</h3><button type="button" class="btn btn-quiet" data-sheet-close>Done</button></div>
+  <div style="margin-top:.8rem">{% include "desk/_case_info.html" with sheet=True %}</div>
+</div>
+{% include "desk/_filter_sheet.html" %}
+{% endblock %}

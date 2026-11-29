@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Campus directory{% endblock %}
+{% block content %}
+<div class="wrap page-pad">
+  <div class="page-head" style="padding-top:.5rem"><h1>Campus directory</h1><p class="lede">Offices and people the Students' Union has verified.</p></div>
+  {% if entries %}
+  <div class="search-bar">{% icon 'search' %}<label class="sr-only" for="dir-q">Search the directory</label><input id="dir-q" class="input" type="search" placeholder="Search by office or name" data-filter="#dir-list" data-filter-item=".dir-card" data-group-attr="data-group"></div>
+  {% if groups %}<div class="chips" role="group" aria-label="Filter by group" data-group-chips><button class="chip" type="button" aria-pressed="true" data-group="">All</button>{% for g in groups %}<button class="chip" type="button" aria-pressed="false" data-group="{{ g }}">{{ g }}</button>{% endfor %}</div>{% endif %}
+  <div class="dir-grid" id="dir-list">
+    {% for e in entries %}
+    <article class="dir-card" data-group="{{ e.group }}"><h3>{{ e.name }}</h3><div class="role">{{ e.role }}{% if e.role and e.group %} · {% endif %}{{ e.group }}</div>{% if e.note %}<p class="small">{{ e.note }}</p>{% endif %}
+      <div class="acts">{% if e.phone %}<a class="btn btn-ghost btn-sm" href="tel:{{ e.phone|telhref }}">{% icon 'phone' 'i-sm' %} {{ e.phone }}</a>{% endif %}{% if e.email %}<a class="btn btn-ghost btn-sm" href="mailto:{{ e.email }}">{% icon 'mail' 'i-sm' %} Email</a>{% endif %}</div></article>
+    {% endfor %}
+  </div>
+  <div class="empty" data-filter-empty hidden>{% icon 'search' %}<h3>No match</h3><p>Try another word or group.</p></div>
+  {% else %}
+  <div class="empty">{% icon 'phone' %}<h3>The directory is empty</h3><p>Verified contacts are added by the Students' Union. We never publish numbers that haven’t been confirmed.</p><a class="btn btn-ghost" href="{% url 'core:contact' %}">Contact and help</a></div>
+  {% endif %}
+</div>
+{% endblock %}

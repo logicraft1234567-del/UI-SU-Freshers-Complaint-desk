@@ -1,0 +1,11 @@
+{% load ui %}
+{% if emergency_contacts %}
+  {% for c in emergency_contacts %}
+  <div class="contact-row">
+    <div><b>{{ c.name }}</b><span class="small muted">{{ c.description }}{% if c.available %} · {{ c.available }}{% endif %}</span></div>
+    <a class="btn btn-danger btn-sm" href="tel:{{ c.phone|telhref }}">{% icon 'phone' %} {{ c.phone }}</a>
+  </div>
+  {% endfor %}
+{% else %}
+  <p class="small" style="margin:0"><b>No verified emergency numbers have been published yet.</b> If you or someone else is in danger, get to a safe place and ask someone nearby you trust, campus security or a medical professional for help right now. Do not wait for this portal.</p>
+{% endif %}

@@ -1,0 +1,11 @@
+{% extends "desk/base_desk.html" %}{% load ui %}
+{% block title %}{{ title }}{% endblock %}
+{% block bodyclass %}split-body{% endblock %}
+{% block apptitle %}{{ title }}{% endblock %}
+{% block content %}
+<div class="split no-case">
+  <section class="split-list" aria-label="{{ title }}">{% include "desk/_list.html" %}</section>
+  <section class="split-pane desktop-only"><div class="empty-pane"><div><div class="path-icon" style="margin:0 auto 1rem;width:72px;height:72px">{% icon 'inbox' 'i-lg' %}</div><h2 style="font-size:1.4rem">Select a case</h2><p class="small" style="max-width:34ch;margin:0 auto">Pick a complaint from the list to read the conversation, reply to the student or add an internal note.</p></div></div></section>
+</div>
+{% include "desk/_filter_sheet.html" %}
+{% endblock %}

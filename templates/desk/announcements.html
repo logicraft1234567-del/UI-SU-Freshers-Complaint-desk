@@ -1,0 +1,13 @@
+{% extends "desk/base_desk.html" %}{% load ui %}
+{% block title %}Announcements{% endblock %}
+{% block apptitle %}Announcements{% endblock %}
+{% block content %}
+<div class="desk-title"><h1 class="desktop-only">Announcements</h1><a class="btn" href="{% url 'executive:announcement_new' %}">{% icon 'plus' %} New announcement</a></div>
+{% if items %}<div class="d-list">{% for a in items %}
+  <article class="item-card"><div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:.4rem">{% if a.is_pinned %}<span class="badge no-dot badge-urgent">Pinned</span>{% endif %}<span class="badge badge-{% if a.is_published %}resolved{% else %}closed{% endif %}">{% if a.is_published %}Published{% else %}Draft{% endif %}</span></div>
+    <h3>{{ a.title }}</h3><p class="small muted" style="margin:0">{{ a.published_at|date:"j M Y, H:i" }}{% if a.author %} · {{ a.author|person }}{% endif %}</p>
+    <p class="small" style="margin:.5rem 0 0">{{ a.excerpt }}</p>
+    <div class="acts"><a class="btn btn-ghost btn-sm" href="{% url 'executive:announcement_edit' a.pk %}">{% icon 'edit' 'i-sm' %} Edit</a>
+      <form method="post" action="{% url 'executive:announcement_delete' a.pk %}" data-confirm-always data-confirm-title="Delete this announcement?" data-confirm-text="Students will no longer see it. This can’t be undone.">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit" data-no-load style="color:var(--crimson-600)">{% icon 'trash' 'i-sm' %} Delete</button></form></div></article>{% endfor %}</div>
+{% else %}<div class="empty">{% icon 'megaphone' %}<h3>No announcements yet</h3><p>Post news for freshers here. Published announcements appear on the public homepage and the Announcements page.</p><a class="btn" href="{% url 'executive:announcement_new' %}">Write the first one</a></div>{% endif %}
+{% endblock %}

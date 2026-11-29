@@ -1,0 +1,16 @@
+{% extends "desk/base_desk.html" %}{% load ui %}
+{% block title %}{% if obj %}Edit{% else %}New{% endif %} announcement{% endblock %}
+{% block apptitle %}{% if obj %}Edit{% else %}New{% endif %} announcement{% endblock %}
+{% block content %}
+<div style="max-width:720px">
+  <a class="small" href="{% url 'executive:announcements' %}">{% icon 'arrow-left' 'i-sm' %} All announcements</a>
+  <div class="desk-title desktop-only" style="margin-top:.6rem"><h1>{% if obj %}Edit{% else %}New{% endif %} announcement</h1></div>
+  <form class="d-panel" method="post" novalidate style="margin-top:1rem">{% csrf_token %}
+    {% for field in form %}
+      {% if field.name == 'is_pinned' or field.name == 'is_published' %}<div class="field"><label style="display:flex;gap:.6rem;align-items:center;cursor:pointer;font-weight:500"><input type="checkbox" name="{{ field.name }}" {% if field.value %}checked{% endif %} style="width:20px;height:20px;accent-color:var(--royal-600)"> {{ field.label }}</label></div>
+      {% else %}<div class="field {% if field.errors %}has-error{% endif %}"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% include "partials/field_error.html" %}{% if field.name == 'body' %}<div class="hint">Plain text. Leave a blank line between paragraphs; start lines with “- ” for bullets.</div>{% endif %}</div>{% endif %}
+    {% endfor %}
+    <button class="btn btn-lg btn-block" type="submit">Save announcement</button>
+  </form>
+</div>
+{% endblock %}

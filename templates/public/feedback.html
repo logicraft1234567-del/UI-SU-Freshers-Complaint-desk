@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Feedback{% endblock %}
+{% block content %}
+<div class="wrap page-pad"><div style="max-width:620px;margin-inline:auto">
+  <div class="page-head" style="padding-top:.5rem"><h1>Tell us how we’re doing</h1><p class="lede">Feedback goes to the Students' Union team. It is separate from complaints and isn’t tracked.</p></div>
+  <form class="panel" method="post" novalidate data-loading-form>{% csrf_token %}
+    <div class="hp" aria-hidden="true"><label>Leave empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+    <div class="field"><label for="f-kind">What is it about?</label><select class="select" id="f-kind" name="kind">{% for v, l in kinds %}<option value="{{ v }}" {% if values.kind == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="field"><span class="label" id="rate-l">How would you rate your experience? <span class="opt">(optional)</span></span>
+      <div class="stars" role="radiogroup" aria-labelledby="rate-l">{% for n in "54321" %}<input type="radio" id="star{{ n }}" name="rating" value="{{ n }}" {% if values.rating == n %}checked{% endif %}><label for="star{{ n }}" title="{{ n }} star{{ n|pluralize }}"><span class="sr-only">{{ n }} star{{ n|pluralize }}</span>{% icon 'star' %}</label>{% endfor %}</div></div>
+    <div class="field {% if errors.message %}has-error{% endif %}"><label for="f-msg">Your message</label><textarea class="textarea" id="f-msg" name="message" maxlength="2000" rows="5">{{ values.message }}</textarea>{% if errors.message %}<p class="error" role="alert">{% icon 'alert' 'i-sm' %}<span>{{ errors.message }}</span></p>{% endif %}</div>
+    <div class="field"><label for="f-contact">Email or phone <span class="opt">(only if you want a reply)</span></label><input class="input" id="f-contact" name="contact" maxlength="120" value="{{ values.contact }}"></div>
+    <button class="btn btn-lg btn-block" type="submit">Send feedback</button>
+  </form>
+</div></div>
+{% endblock %}

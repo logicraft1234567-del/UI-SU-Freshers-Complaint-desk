@@ -1,0 +1,11 @@
+{% load ui %}
+<div class="sheet" id="filter-sheet" role="dialog" aria-modal="true" aria-label="Filter cases">
+  <h3>Filter cases</h3>
+  <form data-filter-form>
+    <div class="field"><label for="ff-status">Status</label><select class="select" id="ff-status" name="status"><option value="open" {% if f.status == 'open' %}selected{% endif %}>All open</option><option value="all" {% if f.status == 'all' %}selected{% endif %}>Everything, including closed</option>{% for v, l in statuses %}<option value="{{ v }}" {% if f.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="ff-urg">Urgency</label><select class="select" id="ff-urg" name="urgency"><option value="">Any</option>{% for v, l in urgencies %}<option value="{{ v }}" {% if f.urgency == v %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="ff-cat">Topic</label><select class="select" id="ff-cat" name="category"><option value="">Any</option>{% for c in categories %}<option value="{{ c.pk }}" {% if f.category == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="ff-who">Assigned to</label><select class="select" id="ff-who" name="who"><option value="">Anyone</option><option value="me" {% if f.who == 'me' %}selected{% endif %}>Me</option><option value="none" {% if f.who == 'none' %}selected{% endif %}>Unassigned</option></select></div>
+    <div style="display:flex;gap:.6rem"><button class="btn btn-ghost" type="button" data-filter-clear style="flex:1">Clear</button><button class="btn" type="submit" style="flex:2" data-no-load>Show results</button></div>
+  </form>
+</div>

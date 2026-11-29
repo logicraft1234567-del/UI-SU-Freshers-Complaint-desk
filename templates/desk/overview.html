@@ -1,0 +1,51 @@
+{% extends "desk/base_desk.html" %}{% load ui %}
+{% block title %}Overview{% endblock %}
+{% block apptitle %}Overview{% endblock %}
+{% block content %}
+<div class="desk-title"><div class="greet" style="margin:0"><h1 style="font-size:clamp(1.4rem,1rem + 1.6vw,2rem);margin:0">Hello, {{ request.user.first_name|default:request.user.username }}</h1><p>{{ request.user.exec_profile.title|default:role|title }} · {% now "l j F" %}</p></div></div>
+
+<section class="priority {% if not counts.urgent %}is-calm{% endif %}" aria-labelledby="pr-h">
+  <h2 id="pr-h"><span class="live"></span>{% if counts.urgent %}Needs attention now{% else %}No emergency or urgent cases{% endif %}</h2>
+  {% if counts.urgent %}
+  <div class="nums"><div><b data-count-up="{{ counts.emergency }}">{{ counts.emergency }}</b><span>Emergency</span></div><div><b data-count-up="{{ counts.urgent }}">{{ counts.urgent }}</b><span>Emergency and urgent</span></div></div>
+  <div class="p-list">
+    {% for c in priority %}
+    <a class="p-item" href="{% url 'executive:case' c.reference %}?from=urgent">
+      <span class="p-tag {{ c.urgency }}">{{ c.get_urgency_display }}</span>
+      <span class="grow"><b>{{ c.subject }}</b><small>{{ c.category.name }} · {{ c.created_at|chat_time }}{% if c.is_unread %} · unread{% endif %}</small></span>
+      {% icon 'chevron-right' 'i-sm' %}
+    </a>{% endfor %}
+  </div>
+  <p style="margin:.8rem 0 0"><a class="btn btn-sm" style="--bg:#fff;--fg:var(--crimson-700)" href="{% url 'executive:urgent' %}">Open the urgent queue</a></p>
+  {% else %}
+  <p style="margin:.5rem 0 0;color:rgba(255,255,255,.75);font-size:var(--fs-sm)">Nothing marked urgent or emergency is waiting among the cases you can see.</p>
+  {% endif %}
+</section>
+
+<div class="stat-grid">
+  <a class="stat" href="{% url 'executive:cases' %}"><b data-count-up="{{ stats.open }}">{{ stats.open }}</b><span>Open cases</span></a>
+  <a class="stat" href="{% url 'executive:cases' %}?status=new"><b data-count-up="{{ stats.new }}">{{ stats.new }}</b><span>Not yet picked up</span></a>
+  <a class="stat" href="{% url 'executive:mine' %}"><b data-count-up="{{ stats.mine }}">{{ stats.mine }}</b><span>Assigned to me</span></a>
+  <a class="stat" href="{% url 'executive:cases' %}?who=none"><b data-count-up="{{ stats.unassigned }}">{{ stats.unassigned }}</b><span>Unassigned</span></a>
+</div>
+
+{% if total == 0 %}
+<div class="empty">{% icon 'inbox' %}<h3>No complaints yet</h3><p>When students submit complaints that you’re authorised to see, they’ll appear here. Share the public site link so freshers know where to go.</p><a class="btn btn-ghost" href="{% url 'core:home' %}" target="_blank" rel="noopener">View the public site</a></div>
+{% else %}
+<div class="overview-grid">
+  <div>
+    <section class="d-panel"><h2>Where cases stand</h2>
+      {% for label, n, val in status_rows %}
+      <div class="bar-row"><span>{{ label }}</span><span class="track"><span class="fill {% if val == 'resolved' %}green{% elif val == 'awaiting_student' %}gold{% endif %}" data-w="{% widthratio n total 100 %}"></span></span><b>{{ n }}</b></div>{% endfor %}
+    </section>
+  </div>
+  <div>
+    <section class="d-panel"><h2>Recent activity</h2>
+      {% if recent %}<ul class="feed">{% for a in recent %}
+        <li>{% icon 'clock' 'i-sm' %}<span><a href="{% url 'executive:case' a.complaint.reference %}" style="font-weight:600">{{ a.complaint.subject|truncatechars:48 }}</a><br>{{ a.detail|default:a.verb }}{% if a.actor %} · {{ a.actor|person }}{% endif %}<time>{{ a.created_at|chat_time }}</time></span></li>{% endfor %}</ul>
+      {% else %}<p class="muted small" style="margin:0">Activity from your cases will show here.</p>{% endif %}
+    </section>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

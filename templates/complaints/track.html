@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Track a complaint{% endblock %}
+{% block content %}
+<div class="wrap page-pad">
+  <div class="code-card">
+    <div class="page-head" style="text-align:center">
+      <div class="path-icon" style="margin:0 auto 1rem;width:64px;height:64px">{% icon 'search' 'i-lg' %}</div>
+      <h1>Track a complaint</h1>
+      <p class="lede" style="margin-inline:auto">Enter the reference code you were given when you submitted. No account or password needed.</p>
+    </div>
+    <form class="panel" method="post" novalidate data-code-form>{% csrf_token %}
+      <div class="field {% if form.reference.errors %}has-error{% endif %}" style="margin-bottom:1rem">
+        <label for="id_reference">Reference code</label>
+        <input class="input code-input" id="id_reference" name="reference" value="{{ form.reference.value|default:'' }}" placeholder="UD-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" autofocus required>
+        {% with field=form.reference %}{% include "partials/field_error.html" %}{% endwith %}
+      </div>
+      <button class="btn btn-lg btn-block" type="submit">Track complaint</button>
+    </form>
+    <div class="alert" style="margin-top:1.25rem">{% icon 'key' %}<div><p><b>Lost your code?</b> We can’t look it up. Complaints are anonymous by design, so there is no way to match you to a code. You can submit a new complaint and mention the earlier one, or <a href="{% url 'core:contact' %}">contact the desk</a>.</p></div></div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,133 @@
+{% extends "base.html" %}{% load static ui %}
+{% block title %}Submit a complaint{% endblock %}
+{% block content %}
+<div class="wrap page-pad">
+  <div class="flow">
+    <div class="page-head" style="padding-top:.5rem">
+      <h1>Submit a complaint</h1>
+      {% if gate %}<p class="lede">How would you like to continue? Either way, you can stay anonymous.</p>{% else %}<p class="lede">Three short steps. You can stay anonymous. You’ll get a reference code at the end — keep it safe, it’s the only way back to your complaint.</p>{% endif %}
+    </div>
+
+    {% if gate %}
+    <section class="gate" aria-label="How would you like to continue?">
+      <a class="gate-opt gate-guest" href="?guest=1">
+        <span class="path-icon">{% icon 'eye-off' 'i-lg' %}</span>
+        <span><b>Continue as a guest</b><small>No sign-up. You get a reference code to track your complaint.</small></span>{% icon 'arrow-right' 'chev' %}
+      </a>
+      <a class="gate-opt" href="{% url 'complaints:login' %}?next={% url 'complaints:submit' %}">
+        <span class="path-icon">{% icon 'user' 'i-lg' %}</span>
+        <span><b>Sign in</b><small>Your complaints are saved to your account.</small></span>{% icon 'arrow-right' 'chev' %}
+      </a>
+      <a class="gate-opt" href="{% url 'complaints:register' %}?next={% url 'complaints:submit' %}">
+        <span class="path-icon">{% icon 'plus' 'i-lg' %}</span>
+        <span><b>Create an account</b><small>Takes a minute. Find complaints again from any device.</small></span>{% icon 'arrow-right' 'chev' %}
+      </a>
+      <p class="hint" style="text-align:center;margin-top:1rem">You can stay anonymous either way. An account is only for finding your own complaints later.</p>
+    </section>
+    {% else %}
+    {% if acct == 'student' %}<div class="alert" style="margin-bottom:1rem">{% icon 'user' %}<p>Signed in as <b>{{ request.user.first_name }}</b>. {% if True %}You can save this complaint to your account. Executives never see the link.{% endif %}</p></div>{% elif request.session.guest %}<p class="small muted" style="margin:0 0 1rem">Continuing as a guest. <a href="{% url 'complaints:login' %}?next={% url 'complaints:submit' %}">Sign in instead</a></p>{% endif %}
+    {% if form.non_field_errors %}<div class="alert alert-danger" style="margin-bottom:1rem">{% icon 'alert' %}<div>{{ form.non_field_errors }}</div></div>{% endif %}
+
+    <form method="post" enctype="multipart/form-data" id="complaint-form" novalidate data-flow>
+      {% csrf_token %}
+      <div class="hp" aria-hidden="true"><label>Leave this empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+
+      <div class="progress" aria-hidden="true">
+        <div class="seg"><div class="bar"></div><span>Topic</span></div>
+        <div class="seg"><div class="bar"></div><span>Details</span></div>
+        <div class="seg"><div class="bar"></div><span>You and evidence</span></div>
+      </div>
+
+      <!-- Step 1 -->
+      <section class="step-pane" data-pane="1" aria-labelledby="s1">
+        <h2 id="s1">What is this about?</h2>
+        <p class="muted">Choose the closest topic. Executives use it to route your complaint.</p>
+        <div class="field {% if form.category.errors %}has-error{% endif %}">
+          <div class="tile-grid" role="radiogroup" aria-label="Topic">
+            {% for c in categories %}
+            <label class="tile"><input type="radio" name="category" value="{{ c.pk }}" {% if form.category.value|stringformat:"s" == c.pk|stringformat:"s" %}checked{% endif %}>
+              <span class="face"><span class="ico">{% icon c.icon %}</span><span><b>{{ c.name }}</b><small>{{ c.description }}</small></span><span class="tick">{% icon 'check' %}</span></span></label>
+            {% empty %}<div class="empty">{% icon 'alert' %}<h3>No topics are set up yet</h3><p>An administrator needs to add complaint categories before complaints can be submitted.</p></div>{% endfor %}
+          </div>
+          {% with field=form.category %}{% include "partials/field_error.html" %}{% endwith %}
+        </div>
+        <div class="flow-nav"><button type="button" class="btn btn-block btn-lg" data-next>Continue</button></div>
+      </section>
+
+      <!-- Step 2 -->
+      <section class="step-pane" data-pane="2" aria-labelledby="s2" hidden>
+        <h2 id="s2">What happened?</h2>
+        <div class="field {% if form.subject.errors %}has-error{% endif %}">
+          <label for="id_subject">Short title</label>
+          <input class="input" id="id_subject" name="subject" maxlength="120" value="{{ form.subject.value|default:'' }}" placeholder="e.g. No running water in my hostel block" data-min="5" data-msg="Give your complaint a short title (at least 5 characters).">
+          {% with field=form.subject %}{% include "partials/field_error.html" %}{% endwith %}
+        </div>
+        <div class="field {% if form.description.errors %}has-error{% endif %}">
+          <label for="id_description">Describe it</label>
+          <textarea class="textarea" id="id_description" name="description" maxlength="4000" data-min="20" data-count="desc-count" data-msg="Add a little more detail (at least 20 characters) so an executive can act on it." placeholder="Who or what is involved, when it started, and what you’d like to happen.">{{ form.description.value|default:'' }}</textarea>
+          <div class="hint counter"><span>Include dates and places. Don’t paste passwords or card details.</span><span class="n" id="desc-count">0 / 4000</span></div>
+          {% with field=form.description %}{% include "partials/field_error.html" %}{% endwith %}
+        </div>
+        <div class="field">
+          <label for="id_location">Where did it happen? <span class="opt">(optional)</span></label>
+          <input class="input" id="id_location" name="location" maxlength="160" value="{{ form.location.value|default:'' }}" placeholder="Hall, faculty, building or area">
+        </div>
+        <div class="field">
+          <span class="label" id="urg-l">How urgent is it?</span>
+          <div class="tile-grid urgency-grid" role="radiogroup" aria-labelledby="urg-l">
+            {% with cur=form.urgency.value|default:"routine" %}
+            <label class="tile tile-routine"><input type="radio" name="urgency" value="routine" {% if cur == 'routine' %}checked{% endif %}><span class="face"><span class="ico">{% icon 'clock' %}</span><span><b>Routine</b><small>Needs attention, not time-critical.</small></span><span class="tick">{% icon 'check' %}</span></span></label>
+            <label class="tile tile-urgent"><input type="radio" name="urgency" value="urgent" {% if cur == 'urgent' %}checked{% endif %}><span class="face"><span class="ico">{% icon 'alert' %}</span><span><b>Urgent</b><small>Getting worse, or affects your studies or wellbeing now.</small></span><span class="tick">{% icon 'check' %}</span></span></label>
+            <label class="tile tile-emergency"><input type="radio" name="urgency" value="emergency" {% if cur == 'emergency' %}checked{% endif %}><span class="face"><span class="ico">{% icon 'shield' %}</span><span><b>Emergency</b><small>Someone may be in danger or harm.</small></span><span class="tick">{% icon 'check' %}</span></span></label>
+            {% endwith %}
+          </div>
+          <div class="reveal {% if form.urgency.value == 'emergency' %}is-open{% endif %}" data-reveal="urgency=emergency">
+            <div><div class="alert alert-danger" style="margin-top:.8rem">{% icon 'shield' %}<div>
+              <p><b>This portal can’t guarantee a fast response.</b> Executives read complaints when they can, and nobody is watching it all day. If anyone is in immediate danger, contact someone who can help right now.</p>
+              {% include "partials/emergency.html" %}
+            </div></div></div>
+          </div>
+        </div>
+        <div class="flow-nav"><button type="button" class="btn btn-ghost btn-lg" data-prev aria-label="Back">{% icon 'arrow-left' %}</button><button type="button" class="btn btn-lg" data-next>Continue</button></div>
+      </section>
+
+      <!-- Step 3 -->
+      <section class="step-pane" data-pane="3" aria-labelledby="s3" hidden>
+        <h2 id="s3">Who’s reporting, and any evidence?</h2>
+        <div class="field">
+          <div class="tile-grid" role="radiogroup" aria-label="Identity" style="grid-template-columns:1fr">
+            {% with ident=form.identity.value|default:"anonymous" %}
+            <label class="tile"><input type="radio" name="identity" value="anonymous" {% if ident == 'anonymous' %}checked{% endif %}><span class="face"><span class="ico">{% icon 'eye-off' %}</span><span><b>Stay anonymous</b><small>We won’t ask for your name, email or phone.</small></span><span class="tick">{% icon 'check' %}</span></span></label>
+            <label class="tile"><input type="radio" name="identity" value="identified" {% if ident == 'identified' %}checked{% endif %}><span class="face"><span class="ico">{% icon 'user' %}</span><span><b>Share my details</b><small>Lets an executive reach you directly.</small></span><span class="tick">{% icon 'check' %}</span></span></label>
+            {% endwith %}
+          </div>
+          <div class="reveal {% if form.identity.value == 'identified' %}is-open{% endif %}" data-reveal="identity=identified">
+            <div style="padding-top:1rem">
+              <div class="field {% if form.contact_name.errors %}has-error{% endif %}"><label for="id_contact_name">Your name</label><input class="input" id="id_contact_name" name="contact_name" maxlength="120" autocomplete="name" value="{{ form.contact_name.value|default:'' }}">{% with field=form.contact_name %}{% include "partials/field_error.html" %}{% endwith %}</div>
+              <div class="field {% if form.contact_email.errors %}has-error{% endif %}"><label for="id_contact_email">Email <span class="opt">(or phone below)</span></label><input class="input" id="id_contact_email" type="email" name="contact_email" autocomplete="email" value="{{ form.contact_email.value|default:'' }}">{% with field=form.contact_email %}{% include "partials/field_error.html" %}{% endwith %}</div>
+              <div class="field"><label for="id_contact_phone">Phone <span class="opt">(optional)</span></label><input class="input" id="id_contact_phone" type="tel" name="contact_phone" maxlength="30" autocomplete="tel" value="{{ form.contact_phone.value|default:'' }}"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="field {% if form.evidence.errors %}has-error{% endif %}">
+          <span class="label">Evidence <span class="opt">(optional · up to {{ max_files }} files, 5 MB each)</span></span>
+          <label class="dropzone" for="evidence" data-drop>
+            {% icon 'upload' %}<b>Add photos or a PDF</b><div class="hint" style="margin:0">JPG, PNG, WebP or PDF. Tap to choose, or drop files here.</div>
+            <input type="file" id="evidence" name="evidence" multiple accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf" data-max="{{ max_files }}" data-max-bytes="5242880">
+          </label>
+          <ul class="files" id="file-list" aria-live="polite"></ul>
+          {% with field=form.evidence %}{% include "partials/field_error.html" %}{% endwith %}
+        </div>
+
+        {% if acct == 'student' %}<div class="field"><label class="save-acct"><input type="checkbox" name="save_to_account" value="1" {% if request.method == 'GET' or request.POST.save_to_account %}checked{% endif %}><span><b>Save this complaint to my account</b><small>So you can find it later. Only you see this link. Executives never do, even if you stay anonymous.</small></span></label></div>{% endif %}
+        <div class="alert">{% icon 'lock' %}<div><p><b>Who can see this?</b> Only UI'SU executives who are authorised for this topic or assigned to it. Photos are stripped of location and device data when uploaded.</p><p>Anonymous means we don’t collect your identity. Details you write yourself can still identify you. <a href="{% url 'core:privacy' %}">Read the privacy notice</a>.</p></div></div>
+        <div class="flow-nav"><button type="button" class="btn btn-ghost btn-lg" data-prev aria-label="Back">{% icon 'arrow-left' %}</button><button type="submit" class="btn btn-lg" data-submit>{% icon 'send' %} Send complaint</button></div>
+        <p class="hint" style="text-align:center;margin-top:1rem">{{ site.monitoring_notice }}</p>
+      </section>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/submit.js' %}?v=1" defer></script>{% endblock %}

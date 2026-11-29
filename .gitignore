@@ -1,0 +1,9 @@
+.env
+db.sqlite3
+private_media/
+var/
+staticfiles/
+__pycache__/
+*.pyc
+.venv/
+.env.example

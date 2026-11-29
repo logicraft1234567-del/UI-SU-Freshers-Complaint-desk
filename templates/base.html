@@ -1,0 +1,109 @@
+{% load static ui %}<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d1330">
+  <title>{% block title %}Freshers Complaint Desk{% endblock %} · UI'SU</title>
+  <meta name="description" content="{% block description %}The University of Ibadan Students' Union Freshers Complaint Desk. Submit a complaint, track it with a reference code, and find official help.{% endblock %}">
+  <link rel="icon" type="image/png" href="{% static 'img/favicon.png' %}">
+  <link rel="apple-touch-icon" href="{% static 'img/crest-180.png' %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=1">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block bodyclass %}has-tabbar{% endblock %}" data-csrf="{{ csrf_token }}">
+{% include "partials/sprite.html" %}
+<a class="skip" href="#main">Skip to content</a>
+{% include "partials/toasts.html" %}
+
+{% block header %}
+<header class="site-header on-dark">
+  <div class="wrap">
+    <a class="brand" href="{% url 'core:home' %}" aria-label="UI'SU Freshers Desk home">
+      <img src="{% static 'img/crest-180.png' %}" alt="" width="40" height="40">
+      <span><b>Freshers Desk</b><small>University of Ibadan Students' Union</small></span>
+    </a>
+    {% with n=request.resolver_match.url_name %}
+    <nav class="nav-desktop" aria-label="Main">
+      <a href="{% url 'core:guide' %}" {% if n == 'guide' %}aria-current="page"{% endif %}>Freshers' guide</a>
+      <a href="{% url 'core:announcements' %}" {% if n == 'announcements' or n == 'announcement' %}aria-current="page"{% endif %}>Announcements</a>
+      <a href="{% url 'core:map' %}" {% if n == 'map' %}aria-current="page"{% endif %}>Campus map</a>
+      <a href="{% url 'core:directory' %}" {% if n == 'directory' %}aria-current="page"{% endif %}>Directory</a>
+      <a href="{% url 'core:assistant' %}" {% if n == 'assistant' %}aria-current="page"{% endif %}>Ask the assistant</a>
+      <a href="{% url 'core:contact' %}" {% if n == 'contact' %}aria-current="page"{% endif %}>Help</a>
+      <a href="{% url 'complaints:track' %}" {% if n == 'track' or n == 'detail' %}aria-current="page"{% endif %}>Track</a>
+      {% if acct == 'student' %}<a href="{% url 'complaints:account' %}" {% if request.resolver_match.url_name == 'account' %}aria-current="page"{% endif %}>{% icon 'user' 'i-sm' %} My complaints</a>{% elif acct == 'exec' %}<a href="{% url 'executive:overview' %}">Dashboard</a>{% else %}<a href="{% url 'complaints:login' %}">Sign in</a>{% endif %}
+      <a class="btn btn-gold" href="{% url 'complaints:submit' %}">Submit a complaint</a>
+    </nav>
+    {% endwith %}
+  </div>
+</header>
+{% endblock %}
+
+<main id="main">{% block content %}{% endblock %}</main>
+
+{% block footer %}
+<footer class="site-footer on-dark">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-brand"><img src="{% static 'img/crest-180.png' %}" alt="University of Ibadan crest"><div><b style="color:#fff;font-family:var(--font-display);font-size:1.1rem">UI'SU Freshers Desk</b><br>{{ site.organisation_name }}</div><img class="union-mark" src="{% static 'img/union-mark.png' %}" alt="Students' Union emblem" width="64" height="64"></div>
+        <p>A student-run service. It is not an emergency service and is not monitored around the clock.</p>
+      </div>
+      <div><h4>Get help</h4><ul>
+        <li><a href="{% url 'complaints:submit' %}">Submit a complaint</a></li>
+        <li><a href="{% url 'complaints:track' %}">Track a complaint</a></li>
+        <li><a href="{% url 'core:assistant' %}">Ask the assistant</a></li>
+        <li><a href="{% url 'core:contact' %}">Contact and help</a></li></ul></div>
+      <div><h4>Find your way</h4><ul>
+        <li><a href="{% url 'core:guide' %}">Freshers' guide</a></li>
+        <li><a href="{% url 'core:announcements' %}">Announcements</a></li>
+        <li><a href="{% url 'core:map' %}">Campus map</a></li>
+        <li><a href="{% url 'core:directory' %}">Campus directory</a></li></ul></div>
+      <div><h4>About this site</h4><ul>
+        <li><a href="{% url 'core:privacy' %}">Privacy notice</a></li>
+        <li><a href="{% url 'core:feedback' %}">Send feedback</a></li>
+        <li><a href="{% url 'executive:login' %}">Executive sign in</a></li></ul></div>
+    </div>
+    <div class="footer-legal">
+      <span>{{ site.monitoring_notice }}</span>
+      <span>Anonymous complaints protect your name, but not details you write yourself. See the <a href="{% url 'core:privacy' %}">privacy notice</a>.</span>
+    </div>
+  </div>
+</footer>
+{% endblock %}
+
+{% block tabbar %}
+{% with n=request.resolver_match.url_name %}
+<nav class="tabbar" aria-label="Primary">
+  <a href="{% url 'core:home' %}" {% if n == 'home' %}aria-current="page"{% endif %}><span class="pill">{% icon 'home' %}</span>Home</a>
+  <a href="{% url 'complaints:submit' %}" class="tab-primary" {% if n == 'submit' %}aria-current="page"{% endif %}><span class="pill">{% icon 'plus' %}</span>Report</a>
+  <a href="{% url 'complaints:track' %}" {% if n == 'track' or n == 'detail' %}aria-current="page"{% endif %}><span class="pill">{% icon 'search' %}</span>Track</a>
+  <a href="{% url 'core:assistant' %}" {% if n == 'assistant' %}aria-current="page"{% endif %}><span class="pill">{% icon 'sparkles' %}</span>Ask AI</a>
+  <button type="button" data-sheet-open="more-sheet" aria-haspopup="dialog"><span class="pill">{% icon 'menu' %}</span>More</button>
+</nav>
+{% endwith %}
+<div class="sheet-backdrop" data-sheet-close></div>
+<div class="sheet" id="more-sheet" role="dialog" aria-modal="true" aria-label="More pages">
+  <h3>More from the Freshers Desk</h3>
+  <ul class="menu-list">
+    {% if acct == 'student' %}<li><a href="{% url 'complaints:account' %}">{% icon 'user' %} My complaints</a></li>{% elif acct == 'exec' %}<li><a href="{% url 'executive:overview' %}">{% icon 'inbox' %} Executive dashboard</a></li>{% else %}<li><a href="{% url 'complaints:login' %}">{% icon 'user' %} Sign in or create an account</a></li>{% endif %}
+    <li><a href="{% url 'core:guide' %}">{% icon 'book' %} Freshers' guide</a></li>
+    <li><a href="{% url 'core:announcements' %}">{% icon 'megaphone' %} Announcements</a></li>
+    <li><a href="{% url 'core:map' %}">{% icon 'map' %} Campus map</a></li>
+    <li><a href="{% url 'core:directory' %}">{% icon 'phone' %} Campus directory</a></li>
+    <li><a href="{% url 'core:contact' %}">{% icon 'life-buoy' %} Contact and help</a></li>
+    <li><a href="{% url 'core:feedback' %}">{% icon 'star' %} Feedback</a></li>
+    <li><a href="{% url 'core:privacy' %}">{% icon 'lock' %} Privacy notice</a></li>
+    <li><a href="{% url 'executive:login' %}">{% icon 'key' %} Executive sign in</a></li>
+  </ul>
+</div>
+{% endblock %}
+
+<script src="{% static 'js/app.js' %}?v=1" defer></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

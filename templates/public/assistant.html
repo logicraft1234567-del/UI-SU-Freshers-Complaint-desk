@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% load static ui %}
+{% block title %}Ask the assistant{% endblock %}
+{% block bodyclass %}has-tabbar{% endblock %}
+{% block footer %}{% endblock %}
+{% block content %}
+<div class="wrap">
+  <div class="chat-shell" data-assistant data-url="{% url 'core:assistant_ask' %}">
+    <div class="chat-head"><span class="av">{% icon 'sparkles' %}</span><div><h1>Freshers assistant</h1><p>AI · answers from the Union’s published guide</p></div></div>
+    <div class="chat-log" id="chat-log" aria-live="polite">
+      <div class="msg bot"><p>Hi, I’m the Freshers Desk assistant. Ask me how things work here, or where to find official information.</p><p class="small muted" style="margin:0">I can’t see anyone’s complaint, and I’m not a replacement for emergency help.</p></div>
+    </div>
+    {% if enabled %}
+    <div class="suggest" id="suggest">
+      <button type="button">How do I submit a complaint anonymously?</button>
+      <button type="button">How do I track my complaint?</button>
+      <button type="button">What can I report here?</button>
+      <button type="button">Who can see my complaint?</button>
+    </div>
+    <form class="chat-input" id="chat-form" autocomplete="off">
+      <label class="sr-only" for="chat-q">Your question</label>
+      <textarea class="textarea" id="chat-q" rows="1" maxlength="1200" placeholder="Ask a question…" required></textarea>
+      <button class="send" type="submit" id="chat-send" data-no-load aria-label="Send question">{% icon 'send' %}</button>
+    </form>
+    <p class="chat-foot">AI can make mistakes. Check important details with the <a href="{% url 'core:contact' %}">Students' Union</a>. Don’t share personal details here.</p>
+    {% else %}
+    <div class="alert alert-warn" style="margin-bottom:1rem">{% icon 'info' %}<div><p>The assistant is switched off right now. Try the <a href="{% url 'core:guide' %}">Freshers' guide</a> or <a href="{% url 'core:contact' %}">contact the desk</a>.</p></div></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/assistant.js' %}?v=1" defer></script>{% endblock %}

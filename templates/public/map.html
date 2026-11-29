@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Campus map{% endblock %}
+{% block content %}
+<div class="wrap page-pad">
+  <div class="page-head" style="padding-top:.5rem"><h1>Campus map</h1><p class="lede">Places on campus that the Students' Union has verified. Tap one to see it on the map.</p></div>
+  {% if places %}
+  <div class="map-layout" data-map>
+    <div>
+      {% for p in places %}
+      <button type="button" class="place" {% if p.has_coordinates %}data-lat="{{ p.latitude }}" data-lon="{{ p.longitude }}"{% endif %} data-name="{{ p.name }}">{% icon 'map-pin' %}<span><b>{{ p.name }}</b><small>{{ p.kind }}{% if p.kind and p.description %} · {% endif %}{{ p.description }}</small></span></button>
+      {% endfor %}
+    </div>
+    <div>
+      {% if mapped %}
+      <iframe class="map-frame" title="Map of the selected place" loading="lazy" referrerpolicy="no-referrer" data-frame></iframe>
+      <p class="small muted" style="margin-top:.6rem"><a data-open-link target="_blank" rel="noopener noreferrer" href="#">{% icon 'external' 'i-sm' %} Open in OpenStreetMap</a> · Map data © OpenStreetMap contributors</p>
+      {% else %}<div class="empty">{% icon 'map' %}<h3>Map pins aren’t added yet</h3><p>These places are listed, but their coordinates haven’t been added.</p></div>{% endif %}
+    </div>
+  </div>
+  {% else %}
+  <div class="empty">{% icon 'map' %}<h3>No places have been added yet</h3><p>The Students' Union adds verified campus locations from the admin area. We don’t publish guesses about where things are.</p><a class="btn btn-ghost" href="{% url 'core:assistant' %}">Ask the assistant</a></div>
+  {% endif %}
+</div>
+{% endblock %}

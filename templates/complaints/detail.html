@@ -1,0 +1,71 @@
+{% extends "base.html" %}{% load static ui %}
+{% block title %}Complaint {{ c.reference }}{% endblock %}
+{% block content %}
+<div class="wrap page-pad">
+  <div class="flow">
+    {% if just_submitted %}
+    <section class="ref-banner on-dark" aria-labelledby="done-h">
+      <div class="check"><svg class="i i-lg" viewBox="0 0 24 24" style="stroke-width:3"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></div>
+      <h1 id="done-h">Complaint received</h1>
+      <p style="color:rgba(255,255,255,.8);margin:0">Save this code now. It’s the only way to come back to your complaint — we can’t recover it for you.</p>
+      <div class="ref-code"><code id="ref-text">{{ c.reference }}</code><button type="button" class="copy-btn" data-copy="#ref-text">{% icon 'copy' 'i-sm' %}<span>Copy</span></button></div>
+      <p class="small" style="color:rgba(255,255,255,.65);margin:0">Take a screenshot too. Keep it private — anyone with this code can read the updates.</p>
+    </section>
+    {% if c.urgency == 'emergency' %}
+    <div class="alert alert-danger" style="margin-bottom:1.25rem">{% icon 'shield' %}<div><p><b>You marked this as an emergency.</b> This portal isn’t watched around the clock and can’t promise help in time. If anyone is in danger, reach out now:</p>{% include "partials/emergency.html" %}</div></div>
+    {% endif %}
+    {% else %}
+    <div class="page-head" style="padding-top:.5rem">
+      <h1>Your complaint</h1>
+      <div class="ref-plain"><code id="ref-text">{{ c.reference }}</code><button type="button" class="copy-btn" data-copy="#ref-text" style="color:var(--royal-600)">{% icon 'copy' 'i-sm' %}<span>Copy</span></button></div>
+    </div>
+    {% endif %}
+
+    <section class="panel" aria-label="Progress">
+      <div class="section-head" style="align-items:center"><h2 style="font-size:1.3rem;margin:0">{{ c.subject }}</h2><span class="badge badge-{{ c.status }}">{{ c.get_status_display }}</span></div>
+      <div class="stepper" style="--prog:{% if c.step_index == 0 %}0{% elif c.step_index == 1 %}.5{% else %}1{% endif %}" role="list" aria-label="Progress">
+        {% for label, sub in steps %}
+        <div class="st {% if forloop.counter0 < c.step_index %}is-done{% elif forloop.counter0 == c.step_index %}{% if c.step_index == 2 %}is-done{% else %}is-current{% endif %}{% endif %}" role="listitem">
+          <div class="dot">{% icon 'check' %}</div><b>{{ label }}</b><small>{{ sub }}</small>
+        </div>{% endfor %}
+      </div>
+      <dl class="facts">
+        <div><dt>Topic</dt><dd>{{ c.category.name }}</dd></div>
+        <div><dt>Urgency</dt><dd><span class="badge no-dot badge-{{ c.urgency }}">{{ c.get_urgency_display }}</span></dd></div>
+        <div><dt>Sent</dt><dd>{{ c.created_at|date:"j M Y, H:i" }}</dd></div>
+        <div><dt>Reporting as</dt><dd>{{ c.display_name }}</dd></div>
+        {% if c.location %}<div class="wide"><dt>Location</dt><dd>{{ c.location }}</dd></div>{% endif %}
+        <div class="wide"><dt>What you wrote</dt><dd style="white-space:pre-wrap;font-weight:400">{{ c.description }}</dd></div>
+        {% if evidence_count %}<div class="wide"><dt>Evidence</dt><dd>{{ evidence_count }} file{{ evidence_count|pluralize }} attached · stored privately</dd></div>{% endif %}
+      </dl>
+    </section>
+
+    <section id="thread" style="margin-top:1.5rem" aria-labelledby="up-h">
+      <h2 id="up-h" style="font-size:1.35rem">Updates and messages</h2>
+      <div class="thread" data-thread>
+        {% for item in timeline %}
+          {% if item.type == 'event' %}
+            <div class="event-chip">{{ item.text }}<time>{{ item.at|date:"j M, H:i" }}</time></div>
+          {% elif item.type == 'exec' %}
+            <div class="bubble from-desk"><div class="who"><img src="{% static 'img/crest-180.png' %}" alt="">Students' Union</div><p>{{ item.text }}</p><time>{{ item.at|date:"j M, H:i" }}</time></div>
+          {% else %}
+            <div class="bubble from-me"><p>{{ item.text }}</p><time>{{ item.at|date:"j M, H:i" }}</time></div>
+          {% endif %}
+        {% endfor %}
+      </div>
+
+      {% if c.student_can_reply %}
+        <form class="composer" method="post" action="{% url 'complaints:follow_up' c.reference %}" novalidate data-composer>{% csrf_token %}
+          <label class="sr-only" for="id_body">Your message</label>
+          <textarea class="textarea" id="id_body" name="body" rows="1" maxlength="2000" placeholder="Add a follow-up message…" required></textarea>
+          <button class="send" type="submit" aria-label="Send message">{% icon 'send' %}</button>
+        </form>
+        {% if c.status == 'awaiting_student' %}<p class="small" style="color:var(--amber-700);font-weight:600;margin-top:.6rem">An executive is waiting for your reply.</p>{% endif %}
+      {% else %}
+        <div class="alert" style="margin-top:1rem">{% icon 'lock' %}<div><p>This complaint is {{ c.get_status_display|lower }}, so new messages can’t be added. If something is still wrong, <a href="{% url 'complaints:submit' %}">submit a new complaint</a> and mention <b class="mono">{{ c.reference }}</b>.</p></div></div>
+      {% endif %}
+      <p class="hint" style="margin-top:.8rem">{{ site.monitoring_notice }}{% if site.response_target %} Target reply time: {{ site.response_target }}.{% endif %}</p>
+    </section>
+  </div>
+</div>
+{% endblock %}

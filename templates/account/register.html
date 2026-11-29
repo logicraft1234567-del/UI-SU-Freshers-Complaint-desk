@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Create an account{% endblock %}
+{% block content %}
+<div class="wrap page-pad"><div class="code-card">
+  <div class="page-head" style="text-align:center"><h1>Create an account</h1><p class="lede" style="margin-inline:auto">Optional. Save your complaints to your account and find them again from any device.</p></div>
+  <form class="panel" method="post" novalidate>{% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <div class="field {% if form.name.errors %}has-error{% endif %}"><label for="id_name">What should we call you?</label><input class="input" id="id_name" name="name" maxlength="60" value="{{ form.name.value|default:'' }}" autocomplete="given-name" required>{% with field=form.name %}{% include "partials/field_error.html" %}{% endwith %}</div>
+    <div class="field {% if form.email.errors %}has-error{% endif %}"><label for="id_email">Email</label><input class="input" id="id_email" type="email" name="email" value="{{ form.email.value|default:'' }}" autocomplete="email" required>{% with field=form.email %}{% include "partials/field_error.html" %}{% endwith %}<div class="hint">Used only to sign in. We don’t send you emails, and we don’t verify it.</div></div>
+    <div class="field {% if form.password1.errors %}has-error{% endif %}"><label for="id_password1">Password</label><input class="input" id="id_password1" type="password" name="password1" autocomplete="new-password" required>{% with field=form.password1 %}{% include "partials/field_error.html" %}{% endwith %}<div class="hint">At least 10 characters. Avoid common passwords.</div></div>
+    <div class="field {% if form.password2.errors %}has-error{% endif %}"><label for="id_password2">Repeat password</label><input class="input" id="id_password2" type="password" name="password2" autocomplete="new-password" required>{% with field=form.password2 %}{% include "partials/field_error.html" %}{% endwith %}</div>
+    <div class="alert" style="margin-bottom:1.2rem">{% icon 'lock' %}<p>An account is never required to complain. If you save a complaint to your account, only <b>you</b> can see that link. Executives never see your account, even when a complaint is anonymous. <a href="{% url 'core:privacy' %}">How this works</a>.</p></div>
+    <button class="btn btn-lg btn-block" type="submit">Create account</button>
+  </form>
+  <p style="text-align:center;margin-top:1.2rem">Already have one? <a href="{% url 'complaints:login' %}"><b>Sign in</b></a></p>
+  <p style="text-align:center"><a href="{% url 'complaints:submit' %}?guest=1">Continue as a guest instead</a></p>
+</div></div>
+{% endblock %}
