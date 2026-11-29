@@ -12,15 +12,15 @@
 <main class="login-page"><div class="login-card">
   <img class="crest" src="{% static 'img/crest.png' %}" alt="University of Ibadan crest">
   <h1>Executive sign in</h1>
-  <p class="sub">For authorised UI'SU executives. Accounts are created by an administrator.</p>
+  <p class="sub">For authorised UI'SU executives.</p>
   <form class="login-form" method="post" novalidate>{% csrf_token %}
     <input type="hidden" name="next" value="{{ next }}">
     {% if error %}<div class="alert alert-danger" style="margin-bottom:1rem" role="alert">{% icon 'alert' %}<p>{{ error }}</p></div>{% endif %}
-    <div class="field"><label for="u">Username</label><input class="input" id="u" name="username" value="{{ username }}" autocomplete="username" autocapitalize="none" required autofocus></div>
+    <div class="field"><label for="u">Username or Admin ID</label><input class="input" id="u" name="username" value="{{ username }}" autocomplete="username" autocapitalize="none" required autofocus></div>
     <div class="field"><label for="p">Password</label><div class="pw-wrap"><input class="input" id="p" type="password" name="password" autocomplete="current-password" required><button type="button" class="pw-toggle" data-pw-toggle aria-label="Show password">{% icon 'eye' %}</button></div></div>
     <button class="btn btn-lg btn-block" type="submit">Sign in</button>
   </form>
-  <img class="union-mark" src="{% static 'img/union-mark.png' %}" alt="" style="display:block;margin:1.4rem auto 0;width:56px;height:56px;opacity:.7"><a class="back" href="{% url 'core:home' %}">{% icon 'arrow-left' 'i-sm' %} Back to the public site</a>
+  <img class="union-mark" src="{% static 'img/union-mark.png' %}" alt="" style="display:block;margin:1.4rem auto 0;width:56px;height:56px;opacity:.7"><p style="text-align:center;margin:1rem 0 0"><a class="back" href="{% url 'executive:register' %}">New administrator? Create an account</a></p><a class="back" href="{% url 'core:home' %}">{% icon 'arrow-left' 'i-sm' %} Back to the public site</a>
 </div></main>
 <script src="{% static 'js/app.js' %}?v=1" defer></script><script src="{% static 'js/desk.js' %}?v=1" defer></script>
 </body></html>

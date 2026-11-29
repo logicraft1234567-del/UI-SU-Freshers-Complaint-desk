@@ -210,7 +210,11 @@ if not DEBUG:
 
 # Groq (AI assistant). The key stays on the server; browsers never see it.
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
-GROQ_MODEL = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
+GROQ_MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
+
+# Secret code required to create an administrator account at /desk/register/.
+# Empty = self-service admin sign-up is closed. Set it only in the environment, never in code.
+ADMIN_SIGNUP_CODE = os.environ.get("ADMIN_SIGNUP_CODE", "").strip()
 
 # URL of the Django admin (change in production to something less guessable)
 ADMIN_URL = os.environ.get("DJANGO_ADMIN_URL", "site-admin/").strip("/") + "/"

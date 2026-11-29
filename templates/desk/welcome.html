@@ -1,0 +1,12 @@
+{% extends "desk/base_desk.html" %}{% load ui %}
+{% block title %}Welcome{% endblock %}
+{% block apptitle %}Welcome{% endblock %}
+{% block content %}
+<div class="desk-title desktop-only"><h1>Your account is ready</h1></div>
+<section class="d-panel">
+  <h2>Welcome, {{ request.user.username }}</h2>
+  <p>You are signed in as an administrator. This is your <b>Admin ID</b>. Keep it somewhere safe. You can sign in with it or with your username.</p>
+  {% if profile.admin_id %}<div class="creds on-dark" role="status"><b>Your Admin ID</b><code id="aid">{{ profile.admin_id }}</code><button class="copy-btn" data-copy="#aid">{% icon 'copy' 'i-sm' %}<span>Copy Admin ID</span></button></div>{% endif %}
+  <p style="margin-top:1rem"><a class="btn" href="{% url 'executive:overview' %}">Go to the desk</a></p>
+</section>
+{% endblock %}
