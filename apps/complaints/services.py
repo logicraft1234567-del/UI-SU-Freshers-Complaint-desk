@@ -43,6 +43,16 @@ def validate_evidence(upload):
     upload.seek(0)
     if sniffed is None or sniffed != ALLOWED_TYPES[ext]:
         raise ValidationError(f"“{upload.name}” doesn’t look like a genuine {ext.upper()} file.")
+    if sniffed.startswith("image/"):
+        # Make sure it really decodes now, so a corrupt upload becomes a form error rather than a crash later.
+        from PIL import Image
+        try:
+            img = Image.open(upload)
+            img.load()
+        except Exception:
+            raise ValidationError(f"“{upload.name}” looks damaged and couldn’t be read. Try another photo or take a screenshot of it.")
+        finally:
+            upload.seek(0)
     return sniffed
 
 

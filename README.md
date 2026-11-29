@@ -22,6 +22,11 @@ The project includes `render.yaml` and `build.sh`.
 
 Notes: complaint evidence is stored in PostgreSQL, so it survives redeploys (Render's disk is wiped each deploy). Render's free database and free web service have limits (the web service sleeps when idle, the free database expires), so use paid plans for real students. Back up the database. Add a custom domain in Render and it is picked up automatically.
 
+## Executive sign-up
+* **First run:** if no administrator exists, `/desk/login/` shows "Set up the first administrator" (`/desk/signup/`). In production it needs the `DJANGO_SETUP_KEY` environment variable (set it in Render). Without that key nobody can self-create an admin.
+* **After that:** anyone can **Request access** on the same page. They choose a username and password, but nothing is granted until an administrator opens **Team, then Access requests** and approves (choosing role and topics) or declines. Requests are stored with a hashed password.
+* Administrators can also add people directly in **Team**, and edit users and roles in `/site-admin/`.
+
 ## Tour video
 The 1-minute intro video lives in `assets/tour.mp4` (poster: `static/img/tour-poster.jpg`). It is served by `/media/tour.mp4` with range-request support so it plays on iPhones and can be seeked. It only downloads when a visitor presses play. To replace it, overwrite `assets/tour.mp4` (H.264 + AAC, `-movflags +faststart`) and the poster image.
 

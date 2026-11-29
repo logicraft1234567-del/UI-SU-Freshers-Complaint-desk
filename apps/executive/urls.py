@@ -5,6 +5,8 @@ from . import views as v
 app_name = "executive"
 urlpatterns = [
     path("login/", v.login_view, name="login"),
+    path("signup/", v.signup, name="signup"),
+    path("team/requests/<int:pk>/", v.request_decide, name="request_decide"),
     path("logout/", v.logout_view, name="logout"),
     path("password/", v.password_view, name="password"),
     path("", v.overview, name="overview"),

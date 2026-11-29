@@ -94,13 +94,64 @@
   function grow(t) { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, parseInt(getComputedStyle(t).maxHeight) || 200) + 'px'; }
   $$('[data-composer] textarea, #chat-q').forEach(function (t) { t.addEventListener('input', function () { grow(t); }); });
 
-  /* submit buttons show a loading state and block double sends */
+  /* submit buttons: show what the site is doing (spinner + label), block double sends, fly the paper plane */
+  var LABELS = { 'Send complaint': 'Sending your complaint…', 'Track complaint': 'Looking it up…', 'Sign in': 'Signing in…', 'Create account': 'Creating your account…', 'Send feedback': 'Sending…', 'Update password': 'Saving…' };
   document.addEventListener('submit', function (e) {
-    var f = e.target; if (!f.matches('form') || e.defaultPrevented) return;
-    var btn = $('button[type="submit"]:not([data-no-load])', f); if (!btn) return;
-    setTimeout(function () { if (!e.defaultPrevented) { btn.classList.add('is-loading'); btn.setAttribute('aria-busy', 'true'); } }, 0);
+    var f = e.target; if (!f.matches('form')) return;
+    var btn = e.submitter && e.submitter.matches('button') ? e.submitter : $('button[type="submit"]', f);
+    if (!btn || btn.hasAttribute('data-no-load')) return;
+    setTimeout(function () {
+      if (e.defaultPrevented || btn.classList.contains('is-loading')) return;
+      btn.classList.add('is-loading'); btn.setAttribute('aria-busy', 'true');
+      if (btn.classList.contains('send')) btn.classList.add('is-sending');
+      var txt = btn.dataset.loadingText || LABELS[btn.textContent.trim()];
+      if (txt && !btn.classList.contains('send')) { btn.dataset.orig = btn.innerHTML; var s = document.createElement('span'); s.textContent = txt; btn.innerHTML = ''; btn.appendChild(s); }
+      showProgress();
+    }, 0);
   });
-  window.addEventListener('pageshow', function (e) { if (e.persisted) $$('.is-loading').forEach(function (b) { b.classList.remove('is-loading'); }); });
+  function resetButtons() { $$('.is-loading').forEach(function (b) { b.classList.remove('is-loading', 'is-sending'); b.removeAttribute('aria-busy'); if (b.dataset.orig) { b.innerHTML = b.dataset.orig; delete b.dataset.orig; } }); hideProgress(); }
+  window.addEventListener('pageshow', function (e) { if (e.persisted) resetButtons(); });
+
+  /* slim progress bar: the site always shows when it's working */
+  var bar = document.createElement('div'); bar.className = 'nav-progress'; bar.setAttribute('aria-hidden', 'true'); document.body.appendChild(bar);
+  function showProgress() { bar.classList.remove('is-done'); bar.classList.add('is-on'); }
+  function hideProgress() { bar.classList.remove('is-on'); }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('a[href]'); if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+    var h = a.getAttribute('href'); if (!h || h.charAt(0) === '#' || a.target === '_blank' || a.hasAttribute('download') || /^(mailto|tel):/.test(h) || (a.origin && a.origin !== location.origin)) return;
+    showProgress();
+  });
+  window.UD.showProgress = showProgress; window.UD.hideProgress = hideProgress;
+
+  /* press ripple on buttons and chips */
+  document.addEventListener('pointerdown', function (e) {
+    var t = e.target.closest('.btn, .chip, .send, .gate-opt, .tile .face, .tour-card'); if (!t || reduce) return;
+    var r = t.getBoundingClientRect(), d = Math.max(r.width, r.height) * 1.6, s = document.createElement('span');
+    s.className = 'ripple'; s.style.width = s.style.height = d + 'px'; s.style.left = (e.clientX - r.left - d / 2) + 'px'; s.style.top = (e.clientY - r.top - d / 2) + 'px';
+    t.appendChild(s); setTimeout(function () { s.remove(); }, 650);
+  }, { passive: true });
+
+  /* gentle staggered reveal as things scroll into view (content is visible if JS or the observer is unavailable) */
+  if (!reduce && 'IntersectionObserver' in window) {
+    var targets = $$('.path-tile, .explore a, .news-item, .step, .safety, .tour-grid > *, .dir-card, details.acc, .panel, .stat, .d-panel, .item-card, .gate-opt');
+    var seen = new IntersectionObserver(function (en) {
+      en.forEach(function (x) { if (x.isIntersecting) { x.target.classList.add('rv-in'); seen.unobserve(x.target); } });
+    }, { threshold: .12, rootMargin: '0px 0px -6% 0px' });
+    targets.forEach(function (el, i) {
+      var r = el.getBoundingClientRect();
+      if (r.top < innerHeight * .92) return;           // already on screen: don't animate
+      el.classList.add('rv'); el.style.setProperty('--rv-d', ((i % 4) * 70) + 'ms'); seen.observe(el);
+    });
+  }
+
+  /* header "More" menu */
+  $$('[data-menu]').forEach(function (m) {
+    var btn = $('[data-menu-btn]', m);
+    function set(o) { m.classList.toggle('is-open', o); btn.setAttribute('aria-expanded', o ? 'true' : 'false'); }
+    btn.addEventListener('click', function (e) { e.stopPropagation(); set(!m.classList.contains('is-open')); });
+    document.addEventListener('click', function (e) { if (!m.contains(e.target)) set(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { set(false); } });
+  });
 
   /* thread: start at the newest message */
   var th = $('[data-thread]'); if (th && location.hash === '#thread') th.lastElementChild && th.lastElementChild.scrollIntoView({ block: 'end' });

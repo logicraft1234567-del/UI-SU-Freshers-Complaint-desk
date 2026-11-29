@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=1">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=2">
   {% block head %}{% endblock %}
 </head>
 <body class="{% block bodyclass %}has-tabbar{% endblock %}" data-csrf="{{ csrf_token }}">
@@ -30,12 +30,19 @@
     <nav class="nav-desktop" aria-label="Main">
       <a href="{% url 'core:guide' %}" {% if n == 'guide' %}aria-current="page"{% endif %}>Freshers' guide</a>
       <a href="{% url 'core:announcements' %}" {% if n == 'announcements' or n == 'announcement' %}aria-current="page"{% endif %}>Announcements</a>
-      <a href="{% url 'core:map' %}" {% if n == 'map' %}aria-current="page"{% endif %}>Campus map</a>
-      <a href="{% url 'core:directory' %}" {% if n == 'directory' %}aria-current="page"{% endif %}>Directory</a>
-      <a href="{% url 'core:assistant' %}" {% if n == 'assistant' %}aria-current="page"{% endif %}>Ask the assistant</a>
-      <a href="{% url 'core:contact' %}" {% if n == 'contact' %}aria-current="page"{% endif %}>Help</a>
+      <a href="{% url 'core:assistant' %}" {% if n == 'assistant' %}aria-current="page"{% endif %}>{% icon 'sparkles' 'i-sm' %} Ask AI</a>
       <a href="{% url 'complaints:track' %}" {% if n == 'track' or n == 'detail' %}aria-current="page"{% endif %}>Track</a>
-      {% if acct == 'student' %}<a href="{% url 'complaints:account' %}" {% if request.resolver_match.url_name == 'account' %}aria-current="page"{% endif %}>{% icon 'user' 'i-sm' %} My complaints</a>{% elif acct == 'exec' %}<a href="{% url 'executive:overview' %}">Dashboard</a>{% else %}<a href="{% url 'complaints:login' %}">Sign in</a>{% endif %}
+      <div class="menu" data-menu>
+        <button type="button" class="menu-btn" data-menu-btn aria-expanded="false" aria-haspopup="true">More {% icon 'chevron-down' 'i-sm' %}</button>
+        <div class="menu-panel" role="menu">
+          <a role="menuitem" href="{% url 'core:map' %}">{% icon 'map' %} Campus map</a>
+          <a role="menuitem" href="{% url 'core:directory' %}">{% icon 'phone' %} Campus directory</a>
+          <a role="menuitem" href="{% url 'core:contact' %}">{% icon 'life-buoy' %} Contact and help</a>
+          <a role="menuitem" href="{% url 'core:feedback' %}">{% icon 'star' %} Send feedback</a>
+          <a role="menuitem" href="{% url 'core:privacy' %}">{% icon 'lock' %} Privacy notice</a>
+        </div>
+      </div>
+      {% if acct == 'student' %}<a href="{% url 'complaints:account' %}" {% if n == 'account' %}aria-current="page"{% endif %}>{% icon 'user' 'i-sm' %} My complaints</a>{% elif acct == 'exec' %}<a href="{% url 'executive:overview' %}">Dashboard</a>{% else %}<a href="{% url 'complaints:login' %}">Sign in</a>{% endif %}
       <a class="btn btn-gold" href="{% url 'complaints:submit' %}">Submit a complaint</a>
     </nav>
     {% endwith %}
@@ -103,7 +110,7 @@
 </div>
 {% endblock %}
 
-<script src="{% static 'js/app.js' %}?v=1" defer></script>
+<script src="{% static 'js/app.js' %}?v=2" defer></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

@@ -1,4 +1,5 @@
 from django.contrib import messages
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.http import Http404
 from django.shortcuts import redirect, render
@@ -28,7 +29,8 @@ def submit(request):
             if form.is_valid():
                 d = form.cleaned_data
                 identified = d["identity"] == "identified"
-                with transaction.atomic():
+                try:
+                  with transaction.atomic():
                     complaint = Complaint.objects.create(
                         category=d["category"], subject=d["subject"].strip(), description=d["description"].strip(),
                         location=d["location"].strip(), urgency=d["urgency"], is_anonymous=not identified,
@@ -40,6 +42,10 @@ def submit(request):
                     for f in d["evidence"]:
                         save_evidence(complaint, f)
                     log(complaint, "submitted", detail="Submitted via public form", public_text="Complaint received by the Freshers Desk.")
+                except ValidationError as exc:  # a file failed late checks: nothing was saved
+                    form.add_error("evidence", exc)
+                    messages.error(request, "One of your files couldn’t be used. Nothing was sent yet. Fix it and try again.")
+                    return render(request, "complaints/submit.html", {"gate": False, "form": form, "categories": categories, "urgencies": Complaint.Urgency.choices, "max_files": 4})
                 ratelimit.hit("submit", ip, 6, 3600)
                 return redirect(f"{complaint_url(complaint)}?submitted=1")
             messages.error(request, "Some details need attention. Check the highlighted fields.")

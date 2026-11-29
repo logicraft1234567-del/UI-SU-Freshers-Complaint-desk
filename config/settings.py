@@ -188,7 +188,9 @@ if not DEBUG:
 
 # Groq (AI assistant). The key stays on the server; browsers never see it.
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
-GROQ_MODEL = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
+GROQ_MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
+# Tried in order if the main model is retired or rejects the request (Groq retires models often).
+GROQ_FALLBACK_MODELS = [m.strip() for m in os.environ.get("GROQ_FALLBACK_MODELS", "openai/gpt-oss-20b").split(",") if m.strip()]
 
 # URL of the Django admin (change in production to something less guessable)
 ADMIN_URL = os.environ.get("DJANGO_ADMIN_URL", "site-admin/").strip("/") + "/"

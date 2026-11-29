@@ -94,31 +94,44 @@ def stream_reply(history):
         yield _fallback(question)
         return
     system = SYSTEM_PROMPT + f"\nToday is {timezone.localdate():%A %d %B %Y}.\n\nCONTEXT:\n" + build_context()
-    payload = {
-        "model": settings.GROQ_MODEL, "stream": True, "temperature": 0.3, "max_tokens": 600,
-        "messages": [{"role": "system", "content": system}] + history,
-    }
-    try:
-        with requests.post(
-            GROQ_URL, json=payload, stream=True, timeout=(5, 45),
-            headers={"Authorization": f"Bearer {settings.GROQ_API_KEY}", "Content-Type": "application/json"},
-        ) as r:
-            if r.status_code != 200:
-                log.warning("Groq returned %s: %s", r.status_code, r.text[:200])
-                yield "The assistant is busy right now. " + _fallback(question)
+    models = [settings.GROQ_MODEL] + [m for m in settings.GROQ_FALLBACK_MODELS if m != settings.GROQ_MODEL]
+    headers = {"Authorization": f"Bearer {settings.GROQ_API_KEY}", "Content-Type": "application/json"}
+    for i, model in enumerate(models):
+        payload = {
+            "model": model, "stream": True, "temperature": 0.3, "max_completion_tokens": 1500,
+            "messages": [{"role": "system", "content": system}] + history,
+        }
+        if model.startswith("openai/gpt-oss"):
+            # Reasoning models: keep thinking short so the visible answer is never starved of tokens.
+            payload["reasoning_effort"] = "low"
+        try:
+            with requests.post(GROQ_URL, json=payload, stream=True, timeout=(5, 60), headers=headers) as r:
+                if r.status_code != 200:
+                    log.warning("Groq model %s returned %s: %s", model, r.status_code, r.text[:200])
+                    # Retired / unknown model or rejected parameters: try the next model.
+                    if r.status_code in (400, 404, 410) and i < len(models) - 1:
+                        continue
+                    yield "The assistant is busy right now. " + _fallback(question)
+                    return
+                got_text = False
+                for raw in r.iter_lines(decode_unicode=True):
+                    if not raw or not raw.startswith("data:"):
+                        continue
+                    data = raw[5:].strip()
+                    if data == "[DONE]":
+                        break
+                    try:
+                        # Reasoning models stream their thinking in a separate field; only show `content`.
+                        delta = json.loads(data)["choices"][0]["delta"].get("content")
+                    except (ValueError, KeyError, IndexError):
+                        continue
+                    if delta:
+                        got_text = True
+                        yield delta
+                if not got_text and i < len(models) - 1:
+                    continue
                 return
-            for raw in r.iter_lines(decode_unicode=True):
-                if not raw or not raw.startswith("data:"):
-                    continue
-                data = raw[5:].strip()
-                if data == "[DONE]":
-                    break
-                try:
-                    delta = json.loads(data)["choices"][0]["delta"].get("content")
-                except (ValueError, KeyError, IndexError):
-                    continue
-                if delta:
-                    yield delta
-    except requests.RequestException as exc:
-        log.warning("Groq request failed: %s", exc)
-        yield "I couldn’t reach the assistant service. " + _fallback(question)
+        except requests.RequestException as exc:
+            log.warning("Groq request failed: %s", exc)
+            yield "I couldn’t reach the assistant service. " + _fallback(question)
+            return

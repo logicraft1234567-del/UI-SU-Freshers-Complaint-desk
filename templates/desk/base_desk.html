@@ -9,8 +9,8 @@
   <link rel="icon" type="image/png" href="{% static 'img/favicon.png' %}">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=1">
-  <link rel="stylesheet" href="{% static 'css/desk.css' %}?v=1">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=2">
+  <link rel="stylesheet" href="{% static 'css/desk.css' %}?v=2">
 </head>
 <body class="desk-body {% block bodyclass %}{% endblock %}" data-csrf="{{ csrf_token }}" data-pulse="{% url 'executive:pulse' %}" data-unread="{{ counts.unread }}" data-urgent="{{ counts.urgent }}">
 {% include "partials/sprite.html" %}
@@ -32,7 +32,7 @@
       {% endif %}
       {% if role == 'admin' %}
       <div class="grp">Administration</div>
-      <a href="{% url 'executive:team' %}" {% if n == 'team' %}aria-current="page"{% endif %}>{% icon 'users' %} Team</a>
+      <a href="{% url 'executive:team' %}" {% if n == 'team' %}aria-current="page"{% endif %}>{% icon 'users' %} Team {% if counts.requests %}<span class="count is-red">{{ counts.requests }}</span>{% endif %}</a>
       <a href="{% url 'executive:activity' %}" {% if n == 'activity' %}aria-current="page"{% endif %}>{% icon 'list' %} Activity log</a>
       <a href="/{{ admin_url|default:'site-admin/' }}" target="_blank" rel="noopener">{% icon 'sliders' %} Site content {% icon 'external' 'i-sm' %}</a>
       {% endif %}
@@ -76,7 +76,7 @@
     <li><a href="{% url 'executive:feedback' %}">{% icon 'star' %} Student feedback</a></li>
     {% endif %}
     {% if role == 'admin' %}
-    <li><a href="{% url 'executive:team' %}">{% icon 'users' %} Team and roles</a></li>
+    <li><a href="{% url 'executive:team' %}">{% icon 'users' %} Team and roles{% if counts.requests %} <span class="count is-red" style="position:static;margin-left:auto">{{ counts.requests }}</span>{% endif %}</a></li>
     <li><a href="{% url 'executive:activity' %}">{% icon 'list' %} Activity log</a></li>
     <li><a href="/{{ admin_url|default:'site-admin/' }}">{% icon 'sliders' %} Site content</a></li>
     {% endif %}
@@ -91,7 +91,7 @@
   <div class="acts"><button type="button" class="btn btn-ghost" data-confirm-no>Cancel</button><button type="button" class="btn" data-confirm-yes>Confirm</button></div>
 </dialog>
 
-<script src="{% static 'js/app.js' %}?v=1" defer></script>
-<script src="{% static 'js/desk.js' %}?v=1" defer></script>
+<script src="{% static 'js/app.js' %}?v=2" defer></script>
+<script src="{% static 'js/desk.js' %}?v=2" defer></script>
 </body>
 </html>

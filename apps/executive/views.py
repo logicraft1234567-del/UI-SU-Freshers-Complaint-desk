@@ -1,4 +1,5 @@
 import csv
+import os
 import secrets
 from datetime import timedelta
 from functools import wraps
@@ -25,8 +26,10 @@ from apps.complaints.services import (annotate_inbox, is_lead, log, mark_read, r
 from apps.core import ratelimit
 from apps.core.models import Announcement, Feedback
 
-from .forms import AnnouncementForm, ExecCreateForm
-from .models import ExecProfile
+from django.contrib.auth.hashers import make_password
+
+from .forms import AnnouncementForm, ExecCreateForm, SignupForm
+from .models import AccessRequest, ExecProfile
 
 User = get_user_model()
 S = Complaint.Status
@@ -78,6 +81,8 @@ def nav_counts(user):
 def desk(request, template, ctx=None, **kw):
     ctx = dict(ctx or {})
     ctx.setdefault("counts", nav_counts(request.user))
+    if role_of(request.user) == "admin":
+        ctx["counts"]["requests"] = AccessRequest.objects.filter(status="pending").count()
     ctx["role"] = role_of(request.user)
     ctx["is_lead"] = is_lead(request.user)
     ctx["admin_url"] = settings.ADMIN_URL
@@ -110,7 +115,7 @@ def login_view(request):
             ratelimit.hit("login", ident, 5, 900)
             Activity.objects.create(verb="login_failed", detail=f"username: {username}"[:120], ip_address=request.META.get("REMOTE_ADDR"))
             error = "That username and password don’t match an executive account."
-    return render(request, "desk/login.html", {"error": error, "username": username, "next": request.GET.get("next", "")})
+    return render(request, "desk/login.html", {"error": error, "username": username, "next": request.GET.get("next", ""), "first_run": _first_run()})
 
 
 @require_POST
@@ -526,7 +531,8 @@ def team(request):
         return redirect("executive:team")
     creds = request.session.pop("temp_credentials", None)
     members = ExecProfile.objects.select_related("user").prefetch_related("portfolio").order_by("-user__is_active", "role", "user__first_name")
-    return desk(request, "desk/team.html", {"form": form, "members": members, "creds": creds})
+    reqs = AccessRequest.objects.filter(status="pending")
+    return desk(request, "desk/team.html", {"form": form, "members": members, "creds": creds, "requests": reqs, "categories": Category.objects.all(), "roles": ExecProfile.Role.choices})
 
 
 @admin_required
@@ -572,3 +578,77 @@ def activity_log(request):
 def pulse(request):
     from django.http import JsonResponse
     return JsonResponse(nav_counts(request.user))
+
+
+# ---------------------------------------------------------------- sign-up (request access)
+def _first_run():
+    return not ExecProfile.objects.filter(role="admin", user__is_active=True).exists()
+
+
+@never_cache
+def signup(request):
+    """Fresh install: create the first administrator (needs the setup key unless DEBUG).
+    Otherwise: request access, which an administrator must approve. Nobody is granted access automatically."""
+    if request.user.is_authenticated and role_of(request.user):
+        return redirect("executive:overview")
+    first = _first_run()
+    key_needed = first and not settings.DEBUG
+    ip = ratelimit.client_ip(request)
+    form = SignupForm(request.POST or None)
+    done = False
+    if request.method == "POST":
+        if ratelimit.count("exec_signup", ip) >= 5:
+            messages.error(request, "Too many attempts from this connection. Try again later.")
+        elif key_needed and (not os.environ.get("DJANGO_SETUP_KEY") or request.POST.get("setup_key", "") != os.environ.get("DJANGO_SETUP_KEY")):
+            form.is_valid()
+            form.add_error("setup_key", "That setup key isn’t right. It is the DJANGO_SETUP_KEY set on the server.")
+        elif form.is_valid():
+            d = form.cleaned_data
+            ratelimit.hit("exec_signup", ip, 5, 3600)
+            if first:
+                with transaction.atomic():
+                    user = User.objects.create_user(username=d["username"], email=d["email"], first_name=d["first_name"], last_name=d["last_name"], password=d["password1"])
+                    user.is_staff = user.is_superuser = True
+                    user.save()
+                    ExecProfile.objects.create(user=user, role="admin", title=d["title"] or "Administrator", must_change_password=False)
+                Activity.objects.create(actor=user, verb="exec_created", detail=f"First administrator {user.username} set up", ip_address=request.META.get("REMOTE_ADDR"))
+                auth_login(request, user)
+                messages.success(request, "Administrator account created. Welcome.")
+                return redirect("executive:overview")
+            AccessRequest.objects.create(
+                username=d["username"], first_name=d["first_name"].strip(), last_name=d["last_name"].strip(), email=d["email"],
+                title=d["title"].strip(), message=d["message"].strip(), password_hash=make_password(d["password1"]),
+            )
+            done = True
+    return render(request, "desk/signup.html", {"form": form, "first": first, "key_needed": key_needed, "done": done})
+
+
+@admin_required
+@require_POST
+def request_decide(request, pk):
+    r = get_object_or_404(AccessRequest, pk=pk, status="pending")
+    action = request.POST.get("action")
+    if action == "approve":
+        role = request.POST.get("role", "officer")
+        if role not in dict(ExecProfile.Role.choices):
+            role = "officer"
+        if User.objects.filter(username__iexact=r.username).exists():
+            messages.error(request, "That username now exists. Decline this request and ask them to apply again.")
+            return redirect("executive:team")
+        with transaction.atomic():
+            user = User(username=r.username, email=r.email, first_name=r.first_name, last_name=r.last_name, password=r.password_hash)
+            user.is_staff = user.is_superuser = role == "admin"
+            user.save()
+            p = ExecProfile.objects.create(user=user, role=role, title=r.title, must_change_password=False)
+            cats = [c for c in request.POST.getlist("topics") if c.isdigit()]
+            p.portfolio.set(Category.objects.filter(pk__in=cats))
+            r.status, r.decided_by, r.decided_at = "approved", request.user, timezone.now()
+            r.save()
+        Activity.objects.create(actor=request.user, verb="exec_created", detail=f"Approved access for {r.username} as {role}", ip_address=request.META.get("REMOTE_ADDR"))
+        messages.success(request, f"{r.first_name} can now sign in as {dict(ExecProfile.Role.choices)[role].lower()}.")
+    else:
+        r.status, r.decided_by, r.decided_at = "rejected", request.user, timezone.now()
+        r.save()
+        Activity.objects.create(actor=request.user, verb="exec_declined", detail=f"Declined access for {r.username}", ip_address=request.META.get("REMOTE_ADDR"))
+        messages.success(request, "Request declined.")
+    return redirect("executive:team")

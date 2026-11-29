@@ -28,8 +28,10 @@ services:
       - key: GROQ_API_KEY
         sync: false        # paste it in the Render dashboard; never commit it
       - key: GROQ_MODEL
-        value: llama-3.3-70b-versatile
+        value: openai/gpt-oss-120b
       - key: SEED_ADMINS_PASSWORD
         sync: false        # choose a STRONG password in the dashboard (creates admin1-admin4)
+      - key: DJANGO_SETUP_KEY
+        sync: false        # optional: lets you create the first administrator at /desk/signup/
       - key: DJANGO_ADMIN_URL
         value: site-admin/

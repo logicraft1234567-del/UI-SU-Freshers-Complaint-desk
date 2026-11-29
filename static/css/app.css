@@ -4,8 +4,7 @@
    shield ink, crest blue, sunburst gold, book crimson.
    ========================================================================== */
 
-@view-transition { navigation: auto; }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: .18s; }
+/* page-to-page fade removed: the top progress bar signals navigation instead */
 
 :root {
   /* colour — brand */
@@ -660,3 +659,63 @@ img { height: auto; }
 @media (min-width: 1024px) and (max-width: 1399px) { .brand small { display: none; } .nav-desktop a { padding-inline: .6rem; } }
 .site-header .wrap { gap: 1.5rem; }
 .brand { min-width: 0; flex: 0 1 auto; }
+
+/* ======================= polish v2: motion that explains what the site is doing ======================= */
+.nav-progress { position: fixed; z-index: 120; top: 0; left: 0; height: 3px; width: 0; background: linear-gradient(90deg, var(--gold-400), var(--royal-500)); box-shadow: 0 0 10px rgba(221, 185, 100, .7); opacity: 0; pointer-events: none; }
+.nav-progress.is-on { opacity: 1; animation: nav-load 8s cubic-bezier(.1, .7, .2, 1) forwards; }
+@keyframes nav-load { 0% { width: 0; } 20% { width: 45%; } 60% { width: 78%; } 100% { width: 92%; } }
+
+.ripple { position: absolute; border-radius: 50%; background: currentColor; opacity: .22; transform: scale(0); animation: ripple .6s var(--ease) forwards; pointer-events: none; z-index: 0; }
+@keyframes ripple { to { transform: scale(1); opacity: 0; } }
+.btn, .chip, .send, .gate-opt, .tile .face, .tour-card { overflow: hidden; }
+.btn > *, .chip > * { position: relative; z-index: 1; }
+.btn::before { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .28) 50%, transparent 65%); transform: translateX(-120%); transition: transform .7s var(--ease); pointer-events: none; }
+.btn:hover::before { transform: translateX(120%); }
+.btn-ghost::before, .btn-quiet::before { display: none; }
+.btn .i { transition: transform var(--t-med) var(--ease-spring); }
+.btn:hover .i { transform: translateX(2px); }
+.btn:active .i { transform: scale(.9); }
+.btn.is-loading { opacity: 1; pointer-events: none; cursor: progress; }
+.btn.is-loading::after { flex: none; }
+.btn.is-loading .i { display: none; }
+.send { position: relative; }
+.send .i { transition: transform .5s var(--ease), opacity .3s; }
+.send.is-sending .i { transform: translate(22px, -22px) scale(.6); opacity: 0; }
+.send.is-sending::after { content: ""; position: absolute; inset: 0; margin: auto; width: 20px; height: 20px; border-radius: 50%; border: 2.5px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; }
+.send.is-loading { opacity: 1; }
+
+.rv { opacity: 0; transform: translateY(18px); }
+.rv.rv-in { opacity: 1; transform: none; transition: opacity .7s var(--ease) var(--rv-d, 0ms), transform .7s var(--ease) var(--rv-d, 0ms); }
+
+/* header More menu */
+.menu { position: relative; }
+.menu-btn { display: inline-flex; align-items: center; gap: .3rem; color: rgba(255, 255, 255, .78); background: none; border: 0; padding: .5rem .8rem; border-radius: var(--r-sm); font: 500 var(--fs-sm) var(--font-body); cursor: pointer; transition: color var(--t-fast), background var(--t-fast); }
+.menu-btn:hover, .menu.is-open .menu-btn { color: #fff; background: rgba(255, 255, 255, .1); }
+.menu-btn .i { transition: transform var(--t-med) var(--ease); }
+.menu.is-open .menu-btn .i { transform: rotate(180deg); }
+.menu-panel { position: absolute; right: 0; top: calc(100% + 10px); min-width: 240px; background: #fff; border-radius: var(--r-lg); padding: .4rem; box-shadow: var(--shadow-3); border: 1px solid var(--line); opacity: 0; visibility: hidden; transform: translateY(-8px) scale(.97); transform-origin: top right; transition: opacity .2s, transform .3s var(--ease), visibility 0s .3s; z-index: 50; }
+.menu.is-open .menu-panel { opacity: 1; visibility: visible; transform: none; transition: opacity .2s, transform .3s var(--ease), visibility 0s; }
+.nav-desktop .menu-panel a { display: flex; gap: .7rem; align-items: center; color: var(--text); padding: .65rem .8rem; border-radius: var(--r-sm); font-size: var(--fs-md); }
+.nav-desktop .menu-panel a:hover { background: var(--royal-50); color: var(--royal-700); }
+.nav-desktop .menu-panel .i { color: var(--royal-600); }
+
+/* hero motes: tiny gold sparks that drift up, echoing the crest's sunburst */
+.motes { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.motes i { position: absolute; bottom: -10px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%; background: var(--gold-400); opacity: 0; animation: mote var(--t) linear var(--d) infinite; filter: blur(.4px); }
+@keyframes mote { 0% { transform: translateY(0) translateX(0); opacity: 0; } 12% { opacity: .75; } 100% { transform: translateY(-110vh) translateX(var(--dx)); opacity: 0; } }
+
+/* tab bar: the active icon hops when you arrive */
+.tabbar [aria-current="page"] .pill .i, .dock [aria-current="page"] .pill .i { animation: tab-hop .55s var(--ease-spring); }
+@keyframes tab-hop { 0% { transform: translateY(6px) scale(.8); } 60% { transform: translateY(-3px) scale(1.12); } 100% { transform: none; } }
+
+/* gentle attention for the primary action on a page */
+.btn-gold.btn-lg { animation: nudge 5s ease-in-out 3s infinite; }
+@keyframes nudge { 0%, 92%, 100% { transform: none; } 94% { transform: translateY(-3px); } 96% { transform: translateY(0); } 98% { transform: translateY(-1.5px); } }
+.tile .face { position: relative; }
+@media (prefers-reduced-motion: reduce) { .rv { opacity: 1; transform: none; } .btn-gold.btn-lg, .motes i { animation: none; } .nav-progress.is-on { animation: none; width: 70%; } }
+
+/* comfortable tap size for standalone links (sign-in alternatives, help links) */
+.code-card > p a, .login-card p a, .login-card .back, .page-head + p a, .alt-links a, .hint a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: .25rem; }
+.code-card > p, .login-card > p:not(.sub) { margin-bottom: .2rem; }
+.hint a { min-height: 0; display: inline; }
+.alert a, .prose a, .lede a { min-height: 0; display: inline; }

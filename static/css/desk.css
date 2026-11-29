@@ -310,3 +310,23 @@ body.split-body.in-case .desk-content { padding: 0; }
   .split-list .list-tools { position: sticky; top: 0; z-index: 6; padding-top: .3rem; border-bottom: 1px solid var(--line); }
   .split-list { scroll-padding-top: 130px; }
 }
+
+/* ---- polish v2 (dashboard) ---- */
+.rows .row { animation: row-in .45s var(--ease) both; }
+.rows .row:nth-child(1) { animation-delay: .00s; } .rows .row:nth-child(2) { animation-delay: .04s; } .rows .row:nth-child(3) { animation-delay: .08s; } .rows .row:nth-child(4) { animation-delay: .12s; } .rows .row:nth-child(5) { animation-delay: .16s; } .rows .row:nth-child(6) { animation-delay: .20s; } .rows .row:nth-child(n+7) { animation-delay: .24s; }
+@keyframes row-in { from { opacity: 0; transform: translateX(-14px); } }
+.stat, .p-item, .row { transition: transform var(--t-med) var(--ease), box-shadow var(--t-med), border-color var(--t-fast), background var(--t-fast); }
+.stat:hover { transform: translateY(-3px); box-shadow: var(--shadow-2); }
+.count { animation: pop .35s var(--ease-spring) both; }
+.dock .count.is-red:not(.is-zero), .sidebar .count.is-red:not(.is-zero) { animation: pop .35s var(--ease-spring) both, badge-pulse 2.4s 1s infinite; }
+@keyframes badge-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(196, 43, 51, .5); } 50% { box-shadow: 0 0 0 6px rgba(196, 43, 51, 0); } }
+.desk-composer .send.is-sending .i { transform: translate(24px, -24px) scale(.6); opacity: 0; }
+.bubble { animation: bubble-in .4s var(--ease) both; }
+@media (prefers-reduced-motion: reduce) { .rows .row, .count { animation: none !important; } }
+
+.desk-title { margin-bottom: 1rem; }
+.desk-title:empty { display: none; }
+.d-table { min-width: 560px; }
+.table-wrap { scrollbar-width: thin; }
+.item-card .acts form { margin: 0; }
+.login-card .back { display: flex; justify-content: center; align-items: center; gap: .4rem; }

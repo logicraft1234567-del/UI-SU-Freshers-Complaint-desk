@@ -4,18 +4,36 @@
 {% block content %}
 <div class="desk-title desktop-only"><h1>Team and roles</h1></div>
 {% if creds %}<div class="creds on-dark" role="status"><b>Temporary sign-in for {{ creds.username }}</b><code id="tp-user">{{ creds.username }}</code><code id="tp-pass">{{ creds.password }}</code><p class="small" style="margin:.4rem 0 .6rem;color:rgba(255,255,255,.7)">Shown once. Share it privately. They must set their own password at first sign-in.</p><button class="copy-btn" data-copy="#tp-pass">{% icon 'copy' 'i-sm' %}<span>Copy password</span></button></div>{% endif %}
+{% if requests %}
+<section class="d-panel" style="border-left:5px solid var(--gold-500)"><h2>Access requests <span class="badge no-dot badge-urgent">{{ requests|length }} waiting</span></h2>
+  <div class="d-list">{% for r in requests %}
+    <article class="item-card"><h3>{{ r.first_name }} {{ r.last_name }} <span class="muted small mono">@{{ r.username }}</span></h3>
+      <p class="small muted" style="margin:0">{% if r.title %}{{ r.title }} · {% endif %}{% if r.email %}{{ r.email }} · {% endif %}asked {{ r.requested_at|date:"j M, H:i" }}</p>
+      {% if r.message %}<p class="small" style="margin:.5rem 0 0">“{{ r.message }}”</p>{% endif %}
+      <form method="post" action="{% url 'executive:request_decide' r.pk %}" style="margin-top:.8rem">{% csrf_token %}
+        <div class="field" style="margin-bottom:.6rem"><label class="label" for="role-{{ r.pk }}">Give them the role</label><select class="select" id="role-{{ r.pk }}" name="role">{% for v, l in roles %}<option value="{{ v }}" {% if v == 'officer' %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+        <details class="acc" style="margin-bottom:.7rem"><summary style="font-size:var(--fs-sm);padding:.6rem .9rem"><span>Topics (officers only)</span>{% icon 'chevron-down' 'chev' %}</summary><div class="body"><div class="check-grid">{% for c in categories %}<label><input type="checkbox" name="topics" value="{{ c.pk }}"> {{ c.name }}</label>{% endfor %}</div></div></details>
+        <div style="display:flex;gap:.5rem"><button class="btn btn-sm" name="action" value="approve" type="submit" style="flex:1" data-no-load>{% icon 'check' 'i-sm' %} Approve</button><button class="btn btn-ghost btn-sm" name="action" value="decline" type="submit" style="flex:1;color:var(--crimson-600)" data-no-load>Decline</button></div>
+      </form></article>{% endfor %}</div></section>
+{% endif %}
 <div class="overview-grid">
   <div>
     <section class="d-panel"><h2>Executives</h2>
-      <div class="table-wrap"><table class="d-table"><thead><tr><th>Name</th><th>Role</th><th>Topics</th><th></th></tr></thead><tbody>
-      {% for m in members %}<tr {% if not m.user.is_active %}style="opacity:.55"{% endif %}>
-        <td><b>{{ m.user|person }}</b><br><span class="muted small">{{ m.user.username }}{% if m.title %} · {{ m.title }}{% endif %}</span></td>
-        <td><span class="badge no-dot badge-{% if m.role == 'admin' %}referred{% elif m.role == 'lead' %}in_review{% else %}new{% endif %}">{{ m.get_role_display }}</span>{% if not m.user.is_active %}<br><span class="small muted">Deactivated</span>{% endif %}</td>
-        <td class="small">{% if m.role == 'officer' %}{% for c in m.portfolio.all %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">Assigned cases only</span>{% endfor %}{% else %}<span class="muted">Everything</span>{% endif %}</td>
-        <td><div style="display:flex;gap:.4rem;flex-wrap:wrap">
-          <form method="post" action="{% url 'executive:team_reset' m.pk %}" data-confirm-always data-confirm-title="Reset password?" data-confirm-text="A new temporary password will be generated and the old one stops working.">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit" data-no-load>Reset</button></form>
-          {% if m.user_id != request.user.pk %}<form method="post" action="{% url 'executive:team_toggle' m.pk %}" data-confirm-always data-confirm-title="{% if m.user.is_active %}Deactivate this account?{% else %}Reactivate this account?{% endif %}" data-confirm-text="{% if m.user.is_active %}They will be signed out and lose access immediately.{% else %}They will be able to sign in again.{% endif %}">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit" data-no-load>{% if m.user.is_active %}Deactivate{% else %}Activate{% endif %}</button></form>{% endif %}</div></td></tr>
-      {% empty %}<tr><td colspan="4" class="muted">No executive profiles yet.</td></tr>{% endfor %}</tbody></table></div>
+      <div class="d-list">
+      {% for m in members %}
+      <article class="item-card" {% if not m.user.is_active %}style="opacity:.6"{% endif %}>
+        <div style="display:flex;justify-content:space-between;gap:.6rem;align-items:flex-start;flex-wrap:wrap">
+          <div><h3 style="margin:0">{{ m.user|person }}</h3><p class="small muted" style="margin:0">@{{ m.user.username }}{% if m.title %} · {{ m.title }}{% endif %}</p></div>
+          <span class="badge no-dot badge-{% if m.role == 'admin' %}referred{% elif m.role == 'lead' %}in_review{% else %}new{% endif %}">{{ m.get_role_display }}{% if not m.user.is_active %} · deactivated{% endif %}</span>
+        </div>
+        <p class="small" style="margin:.6rem 0 0"><span class="muted">Sees:</span> {% if m.role == 'officer' %}{% for c in m.portfolio.all %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% empty %}only cases assigned to them{% endfor %}{% else %}every case{% endif %}</p>
+        <div class="acts">
+          <form method="post" action="{% url 'executive:team_reset' m.pk %}" data-confirm-always data-confirm-title="Reset password?" data-confirm-text="A new temporary password will be generated and the old one stops working.">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit" data-no-load>{% icon 'key' 'i-sm' %} Reset password</button></form>
+          {% if m.user_id != request.user.pk %}<form method="post" action="{% url 'executive:team_toggle' m.pk %}" data-confirm-always data-confirm-title="{% if m.user.is_active %}Deactivate this account?{% else %}Reactivate this account?{% endif %}" data-confirm-text="{% if m.user.is_active %}They will be signed out and lose access immediately.{% else %}They will be able to sign in again.{% endif %}">{% csrf_token %}<button class="btn btn-ghost btn-sm" type="submit" data-no-load>{% if m.user.is_active %}Deactivate{% else %}Activate{% endif %}</button></form>{% endif %}
+        </div>
+      </article>
+      {% empty %}<p class="muted">No executive profiles yet.</p>{% endfor %}
+      </div>
     </section>
   </div>
   <div>

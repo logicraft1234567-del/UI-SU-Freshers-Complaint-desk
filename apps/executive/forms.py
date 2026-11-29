@@ -48,3 +48,37 @@ def style_widgets(form):
             continue
         cls = "select" if isinstance(w, forms.Select) else "textarea" if isinstance(w, forms.Textarea) else "input"
         w.attrs["class"] = cls
+
+
+class SignupForm(forms.Form):
+    first_name = forms.CharField(max_length=60, error_messages={"required": "Enter your first name."})
+    last_name = forms.CharField(max_length=60, error_messages={"required": "Enter your last name."})
+    username = forms.CharField(max_length=60, error_messages={"required": "Choose a username."})
+    email = forms.EmailField(required=False, error_messages={"invalid": "Enter a valid email address."})
+    title = forms.CharField(max_length=80, required=False)
+    message = forms.CharField(max_length=300, required=False)
+    password1 = forms.CharField(strip=False, widget=forms.PasswordInput, error_messages={"required": "Choose a password."})
+    password2 = forms.CharField(strip=False, widget=forms.PasswordInput, error_messages={"required": "Type the password again."})
+    setup_key = forms.CharField(required=False)
+
+    def clean_username(self):
+        from .models import AccessRequest
+        u = self.cleaned_data["username"].strip().lower()
+        if not u.replace(".", "").replace("_", "").replace("-", "").isalnum():
+            raise forms.ValidationError("Use letters, numbers, dots, dashes or underscores only.")
+        if User.objects.filter(username__iexact=u).exists() or AccessRequest.objects.filter(username__iexact=u, status="pending").exists():
+            raise forms.ValidationError("That username is taken. Try another.")
+        return u
+
+    def clean(self):
+        from django.contrib.auth.password_validation import validate_password
+        d = super().clean()
+        p1, p2 = d.get("password1"), d.get("password2")
+        if p1 and p2 and p1 != p2:
+            self.add_error("password2", "The two passwords don’t match.")
+        elif p1:
+            try:
+                validate_password(p1, User(username=d.get("username", ""), first_name=d.get("first_name", ""), email=d.get("email", "")))
+            except forms.ValidationError as e:
+                self.add_error("password1", e)
+        return d
