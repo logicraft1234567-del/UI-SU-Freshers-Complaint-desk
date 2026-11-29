@@ -114,8 +114,13 @@ def stream_reply(history):
                     yield "The assistant is busy right now. " + _fallback(question)
                     return
                 got_text = False
-                for raw in r.iter_lines(decode_unicode=True):
-                    if not raw or not raw.startswith("data:"):
+                # Groq's SSE stream has no charset header, so `requests` would guess Latin-1 and
+                # mangle curly quotes/dashes (youâ€™re). Read raw bytes and decode as UTF-8.
+                for raw_bytes in r.iter_lines():
+                    if not raw_bytes:
+                        continue
+                    raw = raw_bytes.decode("utf-8", errors="replace")
+                    if not raw.startswith("data:"):
                         continue
                     data = raw[5:].strip()
                     if data == "[DONE]":
