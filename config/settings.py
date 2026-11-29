@@ -195,6 +195,9 @@ GROQ_FALLBACK_MODELS = [m.strip() for m in os.environ.get("GROQ_FALLBACK_MODELS"
 # URL of the Django admin (change in production to something less guessable)
 ADMIN_URL = os.environ.get("DJANGO_ADMIN_URL", "site-admin/").strip("/") + "/"
 
+# Code that lets someone sign up as an administrator instantly (no approval). Override with the ADMIN_SIGNUP_CODE env var.
+ADMIN_SIGNUP_CODE = os.environ.get("ADMIN_SIGNUP_CODE", "4556").strip()
+
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,

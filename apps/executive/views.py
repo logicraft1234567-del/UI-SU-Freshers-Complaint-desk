@@ -587,8 +587,10 @@ def _first_run():
 
 @never_cache
 def signup(request):
-    """Fresh install: create the first administrator (needs the setup key unless DEBUG).
-    Otherwise: request access, which an administrator must approve. Nobody is granted access automatically."""
+    """Sign-up for executives.
+    - With the administrator code (ADMIN_SIGNUP_CODE, default 4556): account is created as an administrator immediately.
+    - Fresh install with no administrator yet: first account becomes administrator (needs the code or DJANGO_SETUP_KEY unless DEBUG).
+    - Otherwise: request access, which an administrator must approve."""
     if request.user.is_authenticated and role_of(request.user):
         return redirect("executive:overview")
     first = _first_run()
@@ -597,21 +599,31 @@ def signup(request):
     form = SignupForm(request.POST or None)
     done = False
     if request.method == "POST":
+        entered = request.POST.get("admin_code", "").strip()
+
+        def same(a, b):
+            return bool(a) and bool(b) and secrets.compare_digest(a.encode(), b.encode())
+        code_ok = same(entered, getattr(settings, "ADMIN_SIGNUP_CODE", ""))
+        setup_ok = same(entered, os.environ.get("DJANGO_SETUP_KEY", ""))
         if ratelimit.count("exec_signup", ip) >= 5:
             messages.error(request, "Too many attempts from this connection. Try again later.")
-        elif key_needed and (not os.environ.get("DJANGO_SETUP_KEY") or request.POST.get("setup_key", "") != os.environ.get("DJANGO_SETUP_KEY")):
+        elif entered and not (code_ok or setup_ok):
+            ratelimit.hit("exec_signup", ip, 5, 3600)
             form.is_valid()
-            form.add_error("setup_key", "That setup key isn’t right. It is the DJANGO_SETUP_KEY set on the server.")
+            form.add_error("admin_code", "That administrator code isn’t right.")
+        elif key_needed and not (code_ok or setup_ok):
+            form.is_valid()
+            form.add_error("admin_code", "Enter the administrator code to set up the first account.")
         elif form.is_valid():
             d = form.cleaned_data
             ratelimit.hit("exec_signup", ip, 5, 3600)
-            if first:
+            if first or code_ok or setup_ok:
                 with transaction.atomic():
                     user = User.objects.create_user(username=d["username"], email=d["email"], first_name=d["first_name"], last_name=d["last_name"], password=d["password1"])
                     user.is_staff = user.is_superuser = True
                     user.save()
                     ExecProfile.objects.create(user=user, role="admin", title=d["title"] or "Administrator", must_change_password=False)
-                Activity.objects.create(actor=user, verb="exec_created", detail=f"First administrator {user.username} set up", ip_address=request.META.get("REMOTE_ADDR"))
+                Activity.objects.create(actor=user, verb="exec_created", detail=f"Administrator {user.username} signed up with the administrator code", ip_address=request.META.get("REMOTE_ADDR"))
                 auth_login(request, user)
                 messages.success(request, "Administrator account created. Welcome.")
                 return redirect("executive:overview")

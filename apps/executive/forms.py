@@ -59,7 +59,7 @@ class SignupForm(forms.Form):
     message = forms.CharField(max_length=300, required=False)
     password1 = forms.CharField(strip=False, widget=forms.PasswordInput, error_messages={"required": "Choose a password."})
     password2 = forms.CharField(strip=False, widget=forms.PasswordInput, error_messages={"required": "Type the password again."})
-    setup_key = forms.CharField(required=False)
+    admin_code = forms.CharField(required=False)
 
     def clean_username(self):
         from .models import AccessRequest
