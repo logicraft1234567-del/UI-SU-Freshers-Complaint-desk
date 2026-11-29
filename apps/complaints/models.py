@@ -161,7 +161,10 @@ def evidence_path(instance, filename):
 
 class Evidence(models.Model):
     complaint = models.ForeignKey(Complaint, on_delete=models.CASCADE, related_name="evidence")
-    file = models.FileField(upload_to=evidence_path, storage=private_storage)
+    # New uploads are stored in the database (private, survives redeploys on hosts with
+    # ephemeral disks such as Render). `file` is kept only for older local records.
+    data = models.BinaryField(null=True, blank=True, editable=False)
+    file = models.FileField(upload_to=evidence_path, storage=private_storage, blank=True, null=True)
     original_name = models.CharField(max_length=160)
     content_type = models.CharField(max_length=60)
     size = models.PositiveIntegerField()

@@ -110,3 +110,53 @@ def not_found(request, exception):
 
 def forbidden(request, exception=None):
     return render(request, "403.html", status=403)
+
+
+# ---------------------------------------------------------------- tour video
+TOUR_PATH = None
+
+
+def tour_video(request):
+    """Serve the intro video with HTTP Range support (required by iPhone/Safari and for seeking)."""
+    import re
+    from django.conf import settings
+    from django.http import FileResponse, HttpResponse
+
+    path = settings.BASE_DIR / "assets" / "tour.mp4"
+    if not path.exists():
+        raise Http404
+    size = path.stat().st_size
+    start, end, status = 0, size - 1, 200
+    rng = request.headers.get("Range", "")
+    m = re.match(r"bytes=(\d*)-(\d*)$", rng.strip())
+    if m and (m.group(1) or m.group(2)):
+        if m.group(1):
+            start = int(m.group(1))
+            end = int(m.group(2)) if m.group(2) else size - 1
+        else:  # suffix range: last N bytes
+            start = max(0, size - int(m.group(2)))
+        end = min(end, size - 1)
+        if start > end or start >= size:
+            resp = HttpResponse(status=416)
+            resp["Content-Range"] = f"bytes */{size}"
+            return resp
+        status = 206
+    length = end - start + 1
+
+    def chunks(fh, remaining, step=64 * 1024):
+        with fh:
+            fh.seek(start)
+            while remaining > 0:
+                data = fh.read(min(step, remaining))
+                if not data:
+                    break
+                remaining -= len(data)
+                yield data
+
+    resp = StreamingHttpResponse(chunks(open(path, "rb"), length), status=status, content_type="video/mp4")
+    resp["Content-Length"] = str(length)
+    resp["Accept-Ranges"] = "bytes"
+    if status == 206:
+        resp["Content-Range"] = f"bytes {start}-{end}/{size}"
+    resp["Cache-Control"] = "public, max-age=86400"
+    return resp

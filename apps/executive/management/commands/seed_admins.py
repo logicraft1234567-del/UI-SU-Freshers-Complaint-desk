@@ -10,8 +10,15 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--count", type=int, default=4)
         parser.add_argument("--password", default="12345678")
+        parser.add_argument("--password-env", help="Read the password from this environment variable instead.")
 
     def handle(self, *args, **o):
+        import os
+        if o.get("password_env"):
+            o["password"] = os.environ.get(o["password_env"], "")
+            if not o["password"]:
+                self.stdout.write("No password in $%s; skipping admin seeding." % o["password_env"])
+                return
         User = get_user_model()
         for i in range(1, o["count"] + 1):
             name = f"admin{i}"

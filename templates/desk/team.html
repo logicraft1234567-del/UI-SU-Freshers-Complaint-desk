@@ -9,7 +9,7 @@
     <section class="d-panel"><h2>Executives</h2>
       <div class="table-wrap"><table class="d-table"><thead><tr><th>Name</th><th>Role</th><th>Topics</th><th></th></tr></thead><tbody>
       {% for m in members %}<tr {% if not m.user.is_active %}style="opacity:.55"{% endif %}>
-        <td><b>{{ m.user|person }}</b><br><span class="muted small">{{ m.user.username }}{% if m.admin_id %} · <span class="mono">{{ m.admin_id }}</span>{% endif %}{% if m.title %} · {{ m.title }}{% endif %}</span></td>
+        <td><b>{{ m.user|person }}</b><br><span class="muted small">{{ m.user.username }}{% if m.title %} · {{ m.title }}{% endif %}</span></td>
         <td><span class="badge no-dot badge-{% if m.role == 'admin' %}referred{% elif m.role == 'lead' %}in_review{% else %}new{% endif %}">{{ m.get_role_display }}</span>{% if not m.user.is_active %}<br><span class="small muted">Deactivated</span>{% endif %}</td>
         <td class="small">{% if m.role == 'officer' %}{% for c in m.portfolio.all %}{{ c.name }}{% if not forloop.last %}, {% endif %}{% empty %}<span class="muted">Assigned cases only</span>{% endfor %}{% else %}<span class="muted">Everything</span>{% endif %}</td>
         <td><div style="display:flex;gap:.4rem;flex-wrap:wrap">

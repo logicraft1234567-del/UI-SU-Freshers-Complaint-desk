@@ -32,7 +32,7 @@ if not env.exists():
     env.write_text(
         "DJANGO_DEBUG=1\n"
         f"DJANGO_SECRET_KEY={secrets.token_urlsafe(50)}\n"
-        "GROQ_API_KEY=\nGROQ_MODEL=openai/gpt-oss-120b\n"
+        "GROQ_API_KEY=\nGROQ_MODEL=llama-3.3-70b-versatile\n"
     )
     print("Created .env (add your GROQ_API_KEY to it to switch the AI assistant on).")
 

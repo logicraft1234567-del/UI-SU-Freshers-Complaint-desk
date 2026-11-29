@@ -19,6 +19,7 @@
         <a class="btn btn-gold btn-lg" href="{% url 'complaints:submit' %}">{% icon 'plus' %} Submit a complaint</a>
         <a class="btn btn-ghost btn-lg" href="{% url 'complaints:track' %}">Track a complaint</a>
       </div>
+      <button type="button" class="tour-link" data-tour-open>{% icon 'play' 'i-sm' %}<span>Watch the 1-minute tour</span></button>
       <p class="hero-note">{% icon 'shield-check' %}<span>In danger right now? Don’t wait for this portal. <a href="#emergency">See emergency help</a>.</span></p>
     </div>
     <div class="crest-stage" data-crest aria-hidden="true">
@@ -64,6 +65,25 @@
     <a href="{% url 'core:directory' %}">{% icon 'phone' 'i-lg' %}<span><b>Campus directory</b><span class="sub">Offices and contacts</span></span>{% icon 'chevron-right' 'chev' %}</a>
   </nav>
 
+  <section class="section tour" aria-labelledby="tour-h">
+    <div class="tour-grid">
+      <div class="tour-copy">
+        <h2 id="tour-h">See how it works in a minute</h2>
+        <p class="lede">A short walkthrough of sending a complaint, saving your code, and following what the Union does with it.</p>
+        <ul class="tour-points">
+          <li>{% icon 'message' %}<span><b>Submit anonymously.</b> No account needed.</span></li>
+          <li>{% icon 'key' %}<span><b>Save your code.</b> It’s how you come back.</span></li>
+          <li>{% icon 'check-circle' %}<span><b>Follow the replies.</b> Status changes and follow-up questions, on one page.</span></li>
+        </ul>
+      </div>
+      <button type="button" class="tour-card" data-tour-open aria-label="Play the 1 minute tour video">
+        <img src="{% static 'img/tour-poster.jpg' %}" alt="" width="1280" height="720" loading="lazy">
+        <span class="tour-play"><span class="ring"></span><span class="ring r2"></span><span class="btn-play">{% icon 'play' 'i-lg' %}</span></span>
+        <span class="tour-meta">1:05 · about 3 MB · has sound</span>
+      </button>
+    </div>
+  </section>
+
   <section class="section" aria-labelledby="how">
     <h2 id="how">What happens after you submit</h2>
     <div class="steps" data-steps>
@@ -106,4 +126,10 @@
     {% endif %}
   </section>
 </div>
+<dialog class="tour-dialog" id="tour-dialog" aria-label="Freshers Desk tour video">
+  <button type="button" class="tour-close" data-tour-close aria-label="Close video">{% icon 'x' %}</button>
+  <video id="tour-video" controls playsinline preload="none" poster="{% static 'img/tour-poster.jpg' %}" data-src="{% url 'core:tour_video' %}">
+    Your browser can’t play this video.
+  </video>
+</dialog>
 {% endblock %}

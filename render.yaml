@@ -1,58 +1,35 @@
-# Render Blueprint: Dashboard -> New -> Blueprint -> pick this repo.
-# Creates the PostgreSQL database and the web service together and wires DATABASE_URL for you.
+# Render Blueprint: one web service + one PostgreSQL database.
+# Push the project to GitHub, then in Render: New > Blueprint > pick the repo.
 databases:
   - name: uisu-db
+    plan: free            # free Postgres expires after a period; use a paid plan for real use
     databaseName: uisu
     user: uisu
-    region: frankfurt          # closest Render region to Nigeria
-    plan: basic-256mb          # "free" works for a trial but the free database expires after 30 days
 
 services:
   - type: web
     name: uisu-freshers-desk
     runtime: python
-    region: frankfurt          # must match the database region
-    plan: starter              # persistent disks need a paid plan
-    buildCommand: bash build.sh
-    startCommand: gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 120
-    healthCheckPath: /healthz
-    autoDeploy: true
-
-    # Evidence uploads live here so they survive deploys and restarts.
-    disk:
-      name: evidence
-      mountPath: /var/data
-      sizeGB: 1
-
+    plan: free
+    buildCommand: "./build.sh"
+    startCommand: "gunicorn config.wsgi:application --worker-class gthread --workers 2 --threads 4 --timeout 120 --access-logfile -"
+    healthCheckPath: /
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.3
       - key: DJANGO_DEBUG
         value: "0"
       - key: DJANGO_SECRET_KEY
-        generateValue: true            # Render generates a strong random value
+        generateValue: true
       - key: DATABASE_URL
         fromDatabase:
           name: uisu-db
           property: connectionString
-      - key: PRIVATE_MEDIA_ROOT
-        value: /var/data/private_media
-      - key: CACHE_DIR
-        value: /tmp/uisu-cache
-      - key: TRUST_PROXY_HEADERS
-        value: "1"
-      - key: DJANGO_ADMIN_URL
-        value: site-admin/              # change to something less guessable
-      # Using a custom domain later? Add DJANGO_ALLOWED_HOSTS and DJANGO_CSRF_TRUSTED_ORIGINS
-      # in the dashboard (the *.onrender.com hostname is trusted automatically).
-      # Secrets: Render asks you to type these in the dashboard; they are never stored in git.
       - key: GROQ_API_KEY
-        sync: false
+        sync: false        # paste it in the Render dashboard; never commit it
       - key: GROQ_MODEL
-        value: openai/gpt-oss-120b
-      - key: ADMIN_SIGNUP_CODE        # secret code for /desk/register/ (empty = sign-up closed)
-        sync: false
-      - key: BOOTSTRAP_ADMIN_USERNAME
-        sync: false
-      - key: BOOTSTRAP_ADMIN_PASSWORD
-        sync: false
+        value: llama-3.3-70b-versatile
+      - key: SEED_ADMINS_PASSWORD
+        sync: false        # choose a STRONG password in the dashboard (creates admin1-admin4)
+      - key: DJANGO_ADMIN_URL
+        value: site-admin/

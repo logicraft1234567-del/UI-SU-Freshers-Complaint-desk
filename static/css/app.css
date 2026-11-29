@@ -626,3 +626,37 @@ img { height: auto; }
 .save-acct { display: flex; gap: .8rem; align-items: flex-start; padding: .9rem 1rem; border: 1.5px solid var(--line); border-radius: var(--r-md); background: var(--surface); cursor: pointer; }
 .save-acct input { width: 20px; height: 20px; margin-top: .15rem; accent-color: var(--royal-600); flex: none; }
 .save-acct b { display: block; } .save-acct small { color: var(--text-3); display: block; font-size: var(--fs-sm); }
+
+/* ---- tour video ---- */
+.tour-link { margin-top: 1rem; display: inline-flex; align-items: center; gap: .6rem; background: none; border: 0; color: #fff; font: 600 var(--fs-sm) var(--font-body); cursor: pointer; padding: .5rem .2rem; opacity: 0; animation: rise .8s 1.4s var(--ease) forwards; }
+.tour-link .i { width: 30px; height: 30px; padding: 8px; border-radius: 50%; background: rgba(255, 255, 255, .14); color: var(--gold-300); transition: transform var(--t-med) var(--ease-spring), background var(--t-fast); }
+.tour-link:hover .i { transform: scale(1.12); background: rgba(255, 255, 255, .24); }
+.tour-link span { text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .35); text-underline-offset: 4px; }
+.tour-grid { display: grid; gap: 1.6rem; align-items: center; }
+.tour-points { list-style: none; padding: 0; margin: 1.4rem 0 0; display: grid; gap: .9rem; }
+.tour-points li { display: flex; gap: .8rem; align-items: flex-start; }
+.tour-points .i { color: var(--royal-600); margin-top: .2rem; flex: none; }
+.tour-card { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; padding: 0; border: 0; border-radius: var(--r-xl); overflow: hidden; background: var(--royal-50); cursor: pointer; box-shadow: var(--shadow-3); -webkit-tap-highlight-color: transparent; isolation: isolate; }
+.tour-card img { width: 100%; height: 100%; object-fit: cover; transition: transform .8s var(--ease); }
+.tour-card::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, rgba(13, 19, 48, .35)); z-index: 1; pointer-events: none; }
+.tour-card:hover img { transform: scale(1.04); }
+.tour-play { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; }
+.tour-play .btn-play { position: relative; z-index: 2; width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; background: var(--ink-900); color: var(--gold-300); box-shadow: 0 14px 34px -8px rgba(13, 19, 48, .6); transition: transform var(--t-med) var(--ease-spring); }
+.tour-play .btn-play .i { margin-left: 4px; }
+.tour-card:hover .btn-play { transform: scale(1.1); }
+.tour-card:active .btn-play { transform: scale(.94); }
+.tour-play .ring { position: absolute; width: 84px; height: 84px; border-radius: 50%; border: 2px solid var(--ink-900); opacity: 0; animation: play-ring 2.6s var(--ease) infinite; }
+.tour-play .ring.r2 { animation-delay: 1.3s; }
+@keyframes play-ring { from { transform: scale(1); opacity: .5; } to { transform: scale(2.1); opacity: 0; } }
+.tour-meta { position: absolute; z-index: 2; left: 1rem; bottom: .9rem; color: #fff; font-size: var(--fs-xs); font-weight: 600; background: rgba(13, 19, 48, .7); padding: .25rem .7rem; border-radius: var(--r-pill); backdrop-filter: blur(6px); }
+.tour-dialog { width: min(96vw, 1100px); max-width: none; padding: 0; border: 0; border-radius: var(--r-lg); background: #000; overflow: visible; box-shadow: var(--shadow-3); }
+.tour-dialog::backdrop { background: rgba(8, 12, 32, .82); backdrop-filter: blur(4px); }
+.tour-dialog[open] { animation: dlg .4s var(--ease-spring); }
+.tour-dialog video { width: 100%; max-height: 86dvh; display: block; border-radius: var(--r-lg); background: #000; }
+.tour-close { position: absolute; z-index: 3; top: -52px; right: 0; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .16); color: #fff; cursor: pointer; display: grid; place-items: center; transition: background var(--t-fast); }
+.tour-close:hover { background: rgba(255, 255, 255, .3); }
+@media (min-width: 900px) { .tour-grid { grid-template-columns: .85fr 1.15fr; gap: 3rem; } }
+@media (prefers-reduced-motion: reduce) { .tour-link { opacity: 1; } .tour-play .ring { display: none; } }
+@media (min-width: 1024px) and (max-width: 1399px) { .brand small { display: none; } .nav-desktop a { padding-inline: .6rem; } }
+.site-header .wrap { gap: 1.5rem; }
+.brand { min-width: 0; flex: 0 1 auto; }

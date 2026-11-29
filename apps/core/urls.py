@@ -15,4 +15,5 @@ urlpatterns = [
     path("feedback/", views.feedback, name="feedback"),
     path("privacy/", views.privacy, name="privacy"),
     path("contact/", views.contact, name="contact"),
+    path("media/tour.mp4", views.tour_video, name="tour_video"),
 ]

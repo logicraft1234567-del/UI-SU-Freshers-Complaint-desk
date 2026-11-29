@@ -144,3 +144,17 @@
     var first = places.filter(function (p) { return p.dataset.lat; })[0]; if (first) show(first);
   }
 })();
+
+/* intro video: loads only when someone presses play (saves students' mobile data) */
+(function () {
+  var dlg = document.getElementById('tour-dialog'); if (!dlg || !dlg.showModal) return;
+  var v = document.getElementById('tour-video');
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('[data-tour-open]')) {
+      if (!v.getAttribute('src')) v.setAttribute('src', v.dataset.src);
+      dlg.showModal();
+      var p = v.play(); if (p && p.catch) p.catch(function () {});  // if autoplay is blocked the controls remain
+    } else if (e.target.closest('[data-tour-close]') || e.target === dlg) { dlg.close(); }
+  });
+  dlg.addEventListener('close', function () { v.pause(); });
+})();

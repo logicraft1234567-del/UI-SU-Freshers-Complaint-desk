@@ -72,8 +72,7 @@ def save_evidence(complaint, upload):
     mime = validate_evidence(upload)
     data = _clean_image(upload, mime) if mime.startswith("image/") else upload.read()
     name = Path(upload.name).name[:160]
-    ev = Evidence(complaint=complaint, original_name=name, content_type=mime, size=len(data))
-    ev.file.save(name, ContentFile(data), save=False)
+    ev = Evidence(complaint=complaint, original_name=name, content_type=mime, size=len(data), data=data)
     ev.save()
     return ev
 

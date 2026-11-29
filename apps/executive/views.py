@@ -1,5 +1,4 @@
 import csv
-import hmac
 import secrets
 from datetime import timedelta
 from functools import wraps
@@ -11,7 +10,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
-from django.db import IntegrityError, transaction
+from django.db import transaction
 from django.db.models import Count, Q
 from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -26,7 +25,7 @@ from apps.complaints.services import (annotate_inbox, is_lead, log, mark_read, r
 from apps.core import ratelimit
 from apps.core.models import Announcement, Feedback
 
-from .forms import AdminSignupForm, AnnouncementForm, ExecCreateForm
+from .forms import AnnouncementForm, ExecCreateForm
 from .models import ExecProfile
 
 User = get_user_model()
@@ -96,15 +95,10 @@ def login_view(request):
     if request.method == "POST":
         username = request.POST.get("username", "").strip().lower()[:60]
         ident = f"{ip}:{username}"
-        login_name = username
-        if username.startswith("adm-"):  # an Admin ID works in place of the username
-            owner = ExecProfile.objects.select_related("user").filter(admin_id__iexact=username).first()
-            if owner:
-                login_name = owner.user.username
         if ratelimit.count("login", ident) >= 5:
             error = "Too many failed attempts. Wait 15 minutes, then try again."
         else:
-            user = authenticate(request, username=login_name, password=request.POST.get("password", ""))
+            user = authenticate(request, username=username, password=request.POST.get("password", ""))
             if user is not None and role_of(user):
                 ratelimit.reset("login", ident)
                 auth_login(request, user)
@@ -117,54 +111,6 @@ def login_view(request):
             Activity.objects.create(verb="login_failed", detail=f"username: {username}"[:120], ip_address=request.META.get("REMOTE_ADDR"))
             error = "That username and password don’t match an executive account."
     return render(request, "desk/login.html", {"error": error, "username": username, "next": request.GET.get("next", "")})
-
-
-SIGNUP_IP_LIMIT, SIGNUP_GLOBAL_LIMIT = 5, 30   # wrong codes: per visitor / across everyone, per window
-SIGNUP_IP_WINDOW, SIGNUP_GLOBAL_WINDOW = 900, 3600
-
-
-@never_cache
-def register_view(request):
-    """Create an administrator account with the secret sign-up code (ADMIN_SIGNUP_CODE)."""
-    if request.user.is_authenticated and role_of(request.user):
-        return redirect("executive:overview")
-    ctx = {"closed": not settings.ADMIN_SIGNUP_CODE, "code_error": None, "locked": False}
-    ip = ratelimit.client_ip(request)
-    form = AdminSignupForm(initial={"email": request.POST.get("email", ""), "username": request.POST.get("username", "")})
-    if request.method == "POST" and not ctx["closed"]:
-        if ratelimit.count("admin_signup", ip) >= SIGNUP_IP_LIMIT or ratelimit.count("admin_signup_all", "all") >= SIGNUP_GLOBAL_LIMIT:
-            ctx["locked"] = True
-        else:
-            supplied = request.POST.get("code", "").strip()
-            if not hmac.compare_digest(supplied.encode(), settings.ADMIN_SIGNUP_CODE.encode()):
-                ratelimit.hit("admin_signup", ip, SIGNUP_IP_LIMIT, SIGNUP_IP_WINDOW)
-                ratelimit.hit("admin_signup_all", "all", SIGNUP_GLOBAL_LIMIT, SIGNUP_GLOBAL_WINDOW)
-                Activity.objects.create(verb="admin_signup_failed", detail="Wrong secret code", ip_address=request.META.get("REMOTE_ADDR"))
-                ctx["code_error"] = "That secret code isn’t right."
-            else:
-                form = AdminSignupForm(request.POST)
-                if form.is_valid():
-                    d = form.cleaned_data
-                    try:
-                        with transaction.atomic():
-                            user = User.objects.create_user(username=d["username"], email=d["email"], password=d["password1"])
-                            user.is_staff = user.is_superuser = True
-                            user.save(update_fields=["is_staff", "is_superuser"])
-                            ExecProfile.objects.create(user=user, role=ExecProfile.Role.ADMIN, title="Administrator", must_change_password=False)
-                    except IntegrityError:
-                        form.add_error("username", "That username or Gmail address was just taken. Try another.")
-                    else:
-                        Activity.objects.create(actor=user, verb="admin_registered", detail=f"New administrator {user.username}", ip_address=request.META.get("REMOTE_ADDR"))
-                        auth_login(request, user)
-                        return redirect("executive:welcome")
-    ctx["form"] = form
-    return render(request, "desk/register.html", ctx)
-
-
-@exec_required
-def welcome(request):
-    profile = getattr(request.user, "exec_profile", None)
-    return desk(request, "desk/welcome.html", {"profile": profile})
 
 
 @require_POST
@@ -452,12 +398,15 @@ def evidence_file(request, pk):
     ev = get_object_or_404(Evidence.objects.select_related("complaint"), pk=pk)
     if not visible_complaints(request.user).filter(pk=ev.complaint_id).exists():
         raise Http404
-    try:
-        fh = ev.file.open("rb")
-    except FileNotFoundError:
-        raise Http404
+    if ev.data is not None:
+        payload = bytes(ev.data)
+    else:
+        try:
+            payload = ev.file.open("rb").read()
+        except (FileNotFoundError, ValueError):
+            raise Http404
     download = request.GET.get("download") or not ev.is_image
-    resp = FileResponse(fh, content_type=ev.content_type)
+    resp = HttpResponse(payload, content_type=ev.content_type)
     safe = "".join(ch for ch in ev.original_name if ch.isalnum() or ch in "._- ")[:100] or "evidence"
     resp["Content-Disposition"] = f'{"attachment" if download else "inline"}; filename="{safe}"'
     resp["X-Content-Type-Options"] = "nosniff"

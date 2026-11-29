@@ -47,17 +47,12 @@ _default_hosts = "*" if DEBUG else "localhost,127.0.0.1,[::1]"
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get("DJANGO_ALLOWED_HOSTS", _default_hosts).split(",") if h.strip()]
 CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
 
-# Render sets this automatically (e.g. uisu-freshers-desk.onrender.com); trust it without extra config.
-_render_host = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "").strip()
+# Render sets RENDER_EXTERNAL_HOSTNAME automatically for web services.
+_render_host = os.environ.get("RENDER_EXTERNAL_HOSTNAME")
 if _render_host:
-    if _render_host not in ALLOWED_HOSTS and "*" not in ALLOWED_HOSTS:
+    if "*" not in ALLOWED_HOSTS and _render_host not in ALLOWED_HOSTS:
         ALLOWED_HOSTS.append(_render_host)
-    _render_origin = f"https://{_render_host}"
-    if _render_origin not in CSRF_TRUSTED_ORIGINS:
-        CSRF_TRUSTED_ORIGINS.append(_render_origin)
-
-# Set to 1 behind Render/Cloudflare so rate limits and the activity log see the real visitor IP.
-TRUST_PROXY_HEADERS = env_bool("TRUST_PROXY_HEADERS", False)
+    CSRF_TRUSTED_ORIGINS.append(f"https://{_render_host}")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -72,10 +67,8 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
-    "apps.core.middleware.HealthCheckMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
-    "apps.core.middleware.RealClientIPMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -106,19 +99,11 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
-# PostgreSQL when DATABASE_URL is set (Render provides it); local SQLite otherwise.
-_database_url = os.environ.get("DATABASE_URL", "").strip()
-if _database_url:
+# PostgreSQL when DATABASE_URL is set (Render), SQLite otherwise (local / LAN use).
+if os.environ.get("DATABASE_URL"):
     import dj_database_url
 
-    DATABASES = {
-        "default": dj_database_url.parse(
-            _database_url,
-            conn_max_age=600,
-            conn_health_checks=True,
-            ssl_require=env_bool("DATABASE_SSL_REQUIRE", False),
-        )
-    }
+    DATABASES = {"default": dj_database_url.parse(os.environ["DATABASE_URL"], conn_max_age=600, conn_health_checks=True)}
 else:
     DATABASES = {
         "default": {
@@ -133,7 +118,7 @@ else:
 CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.filebased.FileBasedCache",
-        "LOCATION": os.environ.get("CACHE_DIR", str(BASE_DIR / "var" / "cache")),
+        "LOCATION": BASE_DIR / "var" / "cache",
     }
 }
 
@@ -160,24 +145,17 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
-
-# WhiteNoise serves /static/ straight from the app (no separate web server needed on Render).
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {
-        "BACKEND": (
-            "django.contrib.staticfiles.storage.StaticFilesStorage"
-            if DEBUG
-            else "whitenoise.storage.CompressedManifestStaticFilesStorage"
-        )
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage" if DEBUG
+        else "whitenoise.storage.CompressedManifestStaticFilesStorage"
     },
 }
 
 # Evidence is NEVER served from a public URL. It lives outside any web root and
 # is only streamed through an authorised view.
-# On Render, point PRIVATE_MEDIA_ROOT at the persistent disk (e.g. /var/data/private_media),
-# otherwise uploads are wiped on every deploy.
-PRIVATE_MEDIA_ROOT = Path(os.environ.get("PRIVATE_MEDIA_ROOT") or (BASE_DIR / "private_media"))
+PRIVATE_MEDIA_ROOT = BASE_DIR / "private_media"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -210,11 +188,7 @@ if not DEBUG:
 
 # Groq (AI assistant). The key stays on the server; browsers never see it.
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "")
-GROQ_MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
-
-# Secret code required to create an administrator account at /desk/register/.
-# Empty = self-service admin sign-up is closed. Set it only in the environment, never in code.
-ADMIN_SIGNUP_CODE = os.environ.get("ADMIN_SIGNUP_CODE", "").strip()
+GROQ_MODEL = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
 
 # URL of the Django admin (change in production to something less guessable)
 ADMIN_URL = os.environ.get("DJANGO_ADMIN_URL", "site-admin/").strip("/") + "/"

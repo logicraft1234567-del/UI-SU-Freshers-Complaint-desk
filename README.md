@@ -1,6 +1,6 @@
 # UI'SU Freshers Complaint Desk
 
-Django + PostgreSQL (SQLite for local use) + vanilla JS. No Node, no frontend framework. Mobile-first public site and an executive portal with a WhatsApp-style mobile dashboard.
+Django + SQLite + vanilla JS. No Node, no frontend framework. Mobile-first public site and an executive portal with a WhatsApp-style mobile dashboard.
 
 ## Quickest way: run it for your whole network
 
@@ -10,12 +10,20 @@ python run_lan.py
 ```
 It creates `.env`, the database, and four admin accounts (**admin1 to admin4, password `12345678`**), then prints a link like `http://192.168.x.x:8000/` that any phone or laptop on the same Wi-Fi can open. Executive sign-in is at `/desk/login/`. If other devices can't connect, allow Python through your firewall. `12345678` is for testing only: change it (Desk, then Password) before real use.
 
-## Admin sign-up
-Executives can create their own administrator account at **`/desk/register/`** (linked from the sign-in page). They enter a Gmail address, a username, a password and the **secret code** (`ADMIN_SIGNUP_CODE`). They are signed in straight away and shown their **Admin ID** (e.g. `ADM-K7M2QX`), which also appears on Desk, then Team, and can be used to sign in instead of the username.
+## Deploy on Render (PostgreSQL)
+The project includes `render.yaml` and `build.sh`.
 
-* Every account created this way is a full **administrator** (sees all complaints, manages the team and site content). Only give the code to people who should have that.
-* The Gmail address is not verified (the site sends no email).
-* Wrong codes are rate-limited: 5 per visitor per 15 minutes and 30 across everyone per hour, and each is logged in the activity log. Even so, **use a long random code** and clear `ADMIN_SIGNUP_CODE` once your team has signed up to close registration.
+1. Put the folder on GitHub. `.env` is git-ignored, so your key is **not** uploaded. Never commit it.
+2. In Render: **New, then Blueprint**, pick the repo. It creates the PostgreSQL database and the web service.
+3. When prompted (or later under the service's **Environment** tab) set:
+   * `GROQ_API_KEY`: your Groq key.
+   * `SEED_ADMINS_PASSWORD`: a **strong** password. Each deploy creates or resets `admin1` to `admin4` with it. Don't use `12345678` on a public site.
+4. Open the `onrender.com` address Render gives you. Executive sign-in is at `/desk/login/`.
+
+Notes: complaint evidence is stored in PostgreSQL, so it survives redeploys (Render's disk is wiped each deploy). Render's free database and free web service have limits (the web service sleeps when idle, the free database expires), so use paid plans for real students. Back up the database. Add a custom domain in Render and it is picked up automatically.
+
+## Tour video
+The 1-minute intro video lives in `assets/tour.mp4` (poster: `static/img/tour-poster.jpg`). It is served by `/media/tour.mp4` with range-request support so it plays on iPhones and can be seeked. It only downloads when a visitor presses play. To replace it, overwrite `assets/tour.mp4` (H.264 + AAC, `-movflags +faststart`) and the poster image.
 
 ## Fresher accounts (optional)
 Freshers choose on the submit page: **continue as a guest**, **sign in**, or **create an account** (email + password, no verification email). Guests get everything they had before. Signed-in students get a **My complaints** page, can add an old complaint by its code, and can tick "Save this complaint to my account" per complaint. Executives never see the account link, accounts are completely separate from executive accounts, and deleting an account unlinks complaints without deleting them. There is no email password-reset yet because the site sends no email.
@@ -51,32 +59,8 @@ Set `GROQ_API_KEY` (and optionally `GROQ_MODEL`) in `.env`. Calls are made serve
 ## Security summary
 CSRF everywhere; CSP with no inline scripts; sessions 4h idle, HttpOnly, SameSite; 10-char password minimum + validators; login lockout (5 tries / 15 min); forced password change; role- and assignment-based access (404 for cases you may not see); 12-char random reference codes (UD-XXXX-XXXX-XXXX, ~59 bits) with rate-limited lookup; evidence stored outside web root, served only to authorised executives, extension+size+magic-byte checks, images re-encoded to strip EXIF; every sensitive action written to the activity log; student IPs are never stored; internal notes never reach the student page.
 
-## Deploy on Render (PostgreSQL)
-
-The repo is ready for a Render Blueprint (`render.yaml`): one command-free setup that creates the PostgreSQL database and the web service and wires them together.
-
-1. Push this folder to a GitHub/GitLab repo. **`.env` is git-ignored, so your keys never leave your machine.**
-2. Render Dashboard, **New, Blueprint**, pick the repo. Render builds with `build.sh` (install, `collectstatic`, `migrate`, create first admin) and starts `gunicorn`.
-3. When prompted, fill the secret values (they are never stored in git):
-
-| Variable | What it is |
-|---|---|
-| `GROQ_API_KEY` | Your Groq key (powers the AI assistant) |
-| `ADMIN_SIGNUP_CODE` | Secret code that lets people create an administrator account at `/desk/register/`. Leave empty to keep sign-up closed. |
-| `BOOTSTRAP_ADMIN_USERNAME` / `BOOTSTRAP_ADMIN_PASSWORD` | First administrator. Password needs 10+ chars and must not be common. The admin must change it at first sign-in. Runs only if that user doesn't exist, so it never resets a password on redeploy. |
-
-Set automatically by the blueprint: `DATABASE_URL` (from the database), `DJANGO_SECRET_KEY` (generated), `DJANGO_DEBUG=0`, `PRIVATE_MEDIA_ROOT`, `CACHE_DIR`, `TRUST_PROXY_HEADERS=1`, `PYTHON_VERSION`. Your `*.onrender.com` hostname is allowed automatically. For a custom domain add `DJANGO_ALLOWED_HOSTS=desk.example.org` and `DJANGO_CSRF_TRUSTED_ORIGINS=https://desk.example.org`.
-
-4. After it is live, sign in at `/desk/login/`, then add emergency contacts, site settings, guide, etc. in `/site-admin/` (see "What UI'SU must supply" above). Consider changing `DJANGO_ADMIN_URL`.
-
-**Things to know**
-* **Evidence uploads need the persistent disk** (mounted at `/var/data`). Render disks require a paid web-service plan (the blueprint uses `starter`). On a free instance, uploads are deleted on every deploy. A service with a disk runs as a single instance.
-* The blueprint uses the `basic-256mb` database. Render's `free` database tier expires after 30 days, so use it for trials only. Back up the database and disk.
-* `TRUST_PROXY_HEADERS=1` makes rate limits, lockouts and the activity log use the real visitor IP (from Render's Cloudflare layer) instead of Render's proxy address. Leave it unset when not behind Render/Cloudflare.
-* `/healthz` is the health-check endpoint (checks the database).
-* Run commands on the server from the Render Shell, e.g. `python manage.py createexec someone --role officer`.
-* Never use `seed_admins` / `run_lan.py` in production: they create `admin1..4` with the password `12345678`.
-
-**Local development with PostgreSQL** (optional): put `DATABASE_URL=postgresql://user:pass@localhost:5432/uisu` in `.env`. Leave it empty to keep using SQLite.
+## Production notes
+`DJANGO_DEBUG=0`, a real `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, HTTPS, `python manage.py collectstatic`, serve `/static/` from your web server, keep `private_media/` and `db.sqlite3` out of any public directory and back them up. Change `DJANGO_ADMIN_URL`. Behind a proxy, ensure it sets `X-Forwarded-Proto`; rate limits use `REMOTE_ADDR`.
+SQLite suits modest traffic; move to PostgreSQL if usage grows.
 
 `scripts/smoke_test.py` exercises the full flow (use a throwaway database).
