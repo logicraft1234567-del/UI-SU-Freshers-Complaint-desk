@@ -719,3 +719,33 @@ img { height: auto; }
 .code-card > p, .login-card > p:not(.sub) { margin-bottom: .2rem; }
 .hint a { min-height: 0; display: inline; }
 .alert a, .prose a, .lede a { min-height: 0; display: inline; }
+
+/* ==========================================================================
+   Motion pass: shared motion tokens, hero orb, staggered emergency contacts
+   ========================================================================== */
+:root { --ease-out-expo: cubic-bezier(.22, 1, .36, 1); --dur-reveal: .6s; --stagger: 60ms; }
+
+/* scroll reveals: 600ms, expo-out, 60ms stagger (the stagger itself is set in app.js) */
+.rv.rv-in { transition: opacity var(--dur-reveal) var(--ease-out-expo) var(--rv-d, 0ms), transform var(--dur-reveal) var(--ease-out-expo) var(--rv-d, 0ms); }
+
+/* hero orb (canvas is added by static/js/orb.js; absent if WebGL is unavailable) */
+.crest-stage .orb { position: absolute; left: -12%; top: -12%; width: 124%; height: 124%; max-width: none; pointer-events: none; animation: orb-in 1.3s var(--ease-out-expo) .15s both; }
+@keyframes orb-in { from { opacity: 0; transform: scale(.8); } }
+
+/* emergency contacts glide in one after another when the section scrolls into view */
+.safety.rv .contact-row { opacity: 0; transform: translateX(-12px); }
+.safety.rv-in .contact-row { opacity: 1; transform: none; transition: opacity var(--dur-reveal) var(--ease-out-expo), transform var(--dur-reveal) var(--ease-out-expo); }
+.safety.rv-in .contact-row:nth-child(1) { transition-delay: .25s; }
+.safety.rv-in .contact-row:nth-child(2) { transition-delay: .31s; }
+.safety.rv-in .contact-row:nth-child(3) { transition-delay: .37s; }
+.safety.rv-in .contact-row:nth-child(4) { transition-delay: .43s; }
+.safety.rv-in .contact-row:nth-child(5) { transition-delay: .49s; }
+.safety.rv-in .contact-row:nth-child(n+6) { transition-delay: .55s; }
+@media (min-width: 641px) { .contact-row .btn-danger { min-width: 10.6rem; justify-content: center; } }
+.contact-row .btn-danger .i { transition: transform var(--t-med) var(--ease-spring); }
+.contact-row .btn-danger:hover .i { transform: rotate(-14deg) scale(1.12); }
+
+@media (prefers-reduced-motion: reduce) {
+  .crest-stage .orb { animation: none; }
+  .safety.rv .contact-row { opacity: 1; transform: none; }
+}

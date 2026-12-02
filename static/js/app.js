@@ -140,7 +140,7 @@
     targets.forEach(function (el, i) {
       var r = el.getBoundingClientRect();
       if (r.top < innerHeight * .92) return;           // already on screen: don't animate
-      el.classList.add('rv'); el.style.setProperty('--rv-d', ((i % 4) * 70) + 'ms'); seen.observe(el);
+      el.classList.add('rv'); el.style.setProperty('--rv-d', ((i % 4) * 60) + 'ms'); seen.observe(el);
     });
   }
 
