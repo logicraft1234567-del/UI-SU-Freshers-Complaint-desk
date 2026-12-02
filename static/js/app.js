@@ -84,7 +84,7 @@
     var b = e.target.closest('[data-copy]'); if (!b) return;
     var src = $(b.getAttribute('data-copy')); if (!src) return;
     var text = src.textContent.trim();
-    var done = function () { b.classList.add('is-done'); var l = $('span', b); if (l) l.textContent = 'Copied'; setTimeout(function () { b.classList.remove('is-done'); if (l) l.textContent = 'Copy'; }, 2000); };
+    var done = function () { if (navigator.vibrate) { try { navigator.vibrate(10); } catch (x) {} } b.classList.add('is-done'); var l = $('span', b); if (l) l.textContent = 'Copied'; setTimeout(function () { b.classList.remove('is-done'); if (l) l.textContent = 'Copy'; }, 2000); };
     if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, function () { fallback(); });
     else fallback();
     function fallback() { var r = document.createRange(); r.selectNodeContents(src); var s = getSelection(); s.removeAllRanges(); s.addRange(r); try { document.execCommand('copy'); done(); } catch (x) { window.UD.toast('Select the code and copy it manually.', 'error'); } }
@@ -123,25 +123,71 @@
   });
   window.UD.showProgress = showProgress; window.UD.hideProgress = hideProgress;
 
-  /* press ripple on buttons and chips */
-  document.addEventListener('pointerdown', function (e) {
-    var t = e.target.closest('.btn, .chip, .send, .gate-opt, .tile .face, .tour-card'); if (!t || reduce) return;
-    var r = t.getBoundingClientRect(), d = Math.max(r.width, r.height) * 1.6, s = document.createElement('span');
-    s.className = 'ripple'; s.style.width = s.style.height = d + 'px'; s.style.left = (e.clientX - r.left - d / 2) + 'px'; s.style.top = (e.clientY - r.top - d / 2) + 'px';
-    t.appendChild(s); setTimeout(function () { s.remove(); }, 650);
-  }, { passive: true });
-
-  /* gentle staggered reveal as things scroll into view (content is visible if JS or the observer is unavailable) */
+  /* scroll reveals: 600ms, expo-out. Things that scroll into view together stagger by 60ms; a lone item has no delay.
+     Content stays visible if JS or the observer is unavailable, and anything already on screen is left alone. */
   if (!reduce && 'IntersectionObserver' in window) {
-    var targets = $$('.path-tile, .explore a, .news-item, .step, .safety, .tour-grid > *, .dir-card, details.acc, .panel, .stat, .d-panel, .item-card, .gate-opt');
+    var targets = $$('.path-tile, .explore a, .news-item, .step, .safety, .tour-grid > *, .dir-card, details.acc, .panel, .stat, .d-panel, .item-card, .gate-opt, .section-head, .cards > *, .tile-grid > *, .facts > *, .footer-grid > *, .two-col > *, .code-card');
     var seen = new IntersectionObserver(function (en) {
-      en.forEach(function (x) { if (x.isIntersecting) { x.target.classList.add('rv-in'); seen.unobserve(x.target); } });
+      var i = 0;
+      en.forEach(function (x) {
+        if (!x.isIntersecting) return;
+        x.target.style.setProperty('--rv-d', Math.min(i++, 5) * 60 + 'ms');
+        x.target.classList.add('rv-in'); seen.unobserve(x.target);
+      });
     }, { threshold: .12, rootMargin: '0px 0px -6% 0px' });
-    targets.forEach(function (el, i) {
-      var r = el.getBoundingClientRect();
-      if (r.top < innerHeight * .92) return;           // already on screen: don't animate
-      el.classList.add('rv'); el.style.setProperty('--rv-d', ((i % 4) * 60) + 'ms'); seen.observe(el);
+    targets.forEach(function (el) {
+      if (el.getBoundingClientRect().top < innerHeight * .92) return;
+      el.classList.add('rv'); seen.observe(el);
     });
+  }
+
+  /* header: frosts and lifts once the page scrolls */
+  var hdr = $('.site-header');
+  if (hdr) {
+    var queued = false;
+    var onScroll = function () { queued = false; hdr.classList.toggle('is-scrolled', window.scrollY > 8); };
+    window.addEventListener('scroll', function () { if (!queued) { queued = true; requestAnimationFrame(onScroll); } }, { passive: true });
+    onScroll();
+  }
+
+  /* hero: the main call-to-action leans toward the cursor (fine pointers only), ambient motion rests when the hero is off-screen */
+  if (hero && 'IntersectionObserver' in window) {
+    new IntersectionObserver(function (en) { hero.classList.toggle('is-off', !en[0].isIntersecting); }).observe(hero);
+  }
+  if (hero && !reduce && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    $$('.hero-cta .btn-gold', hero).forEach(function (b) {
+      var reach = 90;
+      function release() { if (!b.classList.contains('is-mag')) return; b.classList.remove('is-mag'); b.style.removeProperty('--tx'); b.style.removeProperty('--ty'); }
+      hero.addEventListener('pointermove', function (e) {
+        if (e.buttons) return;
+        var r = b.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+        if (Math.abs(dx) > r.width / 2 + reach || Math.abs(dy) > r.height / 2 + reach) { release(); return; }
+        b.classList.add('is-mag'); b.style.setProperty('--tx', (dx * .13).toFixed(1) + 'px'); b.style.setProperty('--ty', (dy * .2 - 2).toFixed(1) + 'px');
+      }, { passive: true });
+      hero.addEventListener('pointerleave', release);
+      b.addEventListener('pointerdown', release);
+    });
+  }
+
+  /* the "received" moment: the reference code stamps in group by group, then a small burst of gold */
+  var banner = $('.ref-banner');
+  if (banner && !reduce) {
+    var code = $('#ref-text', banner);
+    if (code) {
+      var parts = code.textContent.trim().split('-'); code.textContent = '';
+      parts.forEach(function (p, i) { var g = document.createElement('span'); g.className = 'g'; g.style.setProperty('--g', i); g.textContent = p + (i < parts.length - 1 ? '-' : ''); code.appendChild(g); });
+    }
+    var chk = $('.check', banner), br = banner.getBoundingClientRect(), cr = chk ? chk.getBoundingClientRect() : br;
+    var ox = cr.left - br.left + cr.width / 2, oy = cr.top - br.top + cr.height / 2, hues = ['#ddb964', '#ebd08e', '#ffffff', '#9aa3ff', '#3bd98a'];
+    for (var k = 0; k < 16; k++) {
+      var c = document.createElement('i'), ang = (k / 16) * Math.PI * 2 + Math.random() * .5, dist = 70 + Math.random() * 90;
+      c.className = 'confetti'; c.setAttribute('aria-hidden', 'true');
+      c.style.setProperty('--ox', ox + 'px'); c.style.setProperty('--oy', oy + 'px'); c.style.setProperty('--c', hues[k % hues.length]);
+      c.style.setProperty('--cx', (Math.cos(ang) * dist).toFixed(0) + 'px'); c.style.setProperty('--cy', (Math.sin(ang) * dist + 30).toFixed(0) + 'px');
+      c.style.setProperty('--r', ((Math.random() - .5) * 540).toFixed(0) + 'deg'); c.style.setProperty('--d', (.25 + Math.random() * .15).toFixed(2) + 's'); c.style.setProperty('--t', (.9 + Math.random() * .4).toFixed(2) + 's');
+      c.style.setProperty('--w', (6 + Math.random() * 4).toFixed(0) + 'px'); c.style.setProperty('--h', (9 + Math.random() * 6).toFixed(0) + 'px');
+      banner.appendChild(c); setTimeout((function (n) { return function () { n.remove(); }; })(c), 1800);
+    }
   }
 
   /* header "More" menu */
@@ -164,7 +210,8 @@
       var q = inp.value.trim().toLowerCase(), shown = 0;
       $$(sel, list).forEach(function (el) {
         var ok = (!q || el.textContent.toLowerCase().indexOf(q) > -1) && (!group || el.getAttribute('data-group') === group);
-        el.hidden = !ok; if (ok) shown++;
+        var was = el.hidden; el.hidden = !ok; if (ok) shown++;
+        if (ok && was && !reduce) { el.classList.remove('pop-in'); void el.offsetWidth; el.classList.add('pop-in'); }
         if (q && ok && el.tagName === 'DETAILS') el.open = true;
       });
       if (empty) empty.hidden = shown > 0;

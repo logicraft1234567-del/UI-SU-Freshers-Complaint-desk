@@ -60,16 +60,24 @@
   --r-xl: 28px;
   --r-pill: 999px;
 
-  /* elevation */
+  /* elevation: a tight contact shadow + a soft ambient one, so surfaces sit on the page instead of floating */
   --shadow-1: 0 1px 2px rgba(13, 19, 48, .06), 0 1px 6px rgba(13, 19, 48, .04);
-  --shadow-2: 0 10px 32px -8px rgba(13, 19, 48, .22);
-  --shadow-3: 0 24px 60px -12px rgba(13, 19, 48, .35);
+  --shadow-2: 0 2px 4px rgba(13, 19, 48, .05), 0 12px 32px -8px rgba(13, 19, 48, .22);
+  --shadow-3: 0 4px 8px rgba(13, 19, 48, .06), 0 28px 64px -14px rgba(13, 19, 48, .38);
 
-  /* motion */
-  --ease: cubic-bezier(.2, .8, .2, 1);
-  --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
-  --t-fast: .14s;
-  --t-med: .28s;
+  /* motion: one vocabulary for the whole site (details in "motion system" at the end of this file) */
+  --ease: cubic-bezier(.16, 1, .3, 1);            /* ease-out-expo: things arriving */
+  --ease-out: cubic-bezier(.16, 1, .3, 1);
+  --ease-in: cubic-bezier(.7, 0, .84, 0);         /* things leaving */
+  --ease-in-out: cubic-bezier(.65, 0, .35, 1);    /* things changing in place */
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1); /* a touch of overshoot: ticks, toggles, pops */
+  --ease-sheet: cubic-bezier(.32, .72, 0, 1);     /* drawers and sheets */
+  --t-fast: .15s;
+  --t-med: .3s;
+  --d-micro: .15s;
+  --d-comp: .3s;
+  --d-section: .6s;
+  --d-spring: .45s;
 
   /* layout */
   --wrap: 1180px;
@@ -113,36 +121,65 @@ p { margin: 0 0 1em; text-wrap: pretty; }
 .skip { position: absolute; left: -999px; top: 8px; background: var(--ink-900); color: #fff; padding: .6rem 1rem; border-radius: var(--r-sm); z-index: 100; }
 .skip:focus { left: 8px; }
 
-/* ---------------------------------------------------------------- buttons */
+/* ---------------------------------------------------------------- buttons
+   One system for every button: rest, hover (lift + glow), focus (ring grows in), press (squash + inner
+   shadow), release (spring back), loading and disabled. Only transform and opacity move; the glow is a
+   pseudo-element whose opacity fades, so hovering never repaints a big blurred shadow. */
 .btn {
   --bg: var(--royal-600); --fg: #fff; --bd: transparent;
+  --glow: 0 12px 26px -10px rgba(42, 49, 163, .65);
+  --rest: 0 1px 2px rgba(13, 19, 48, .22), inset 0 1px 0 rgba(255, 255, 255, .18), inset 0 -1px 0 rgba(0, 0, 0, .14);
+  --tx: 0px; --ty: 0px; --sx: 1; --sy: 1;
   display: inline-flex; align-items: center; justify-content: center; gap: .55rem;
   min-height: 48px; padding: .7rem 1.35rem; border-radius: var(--r-md);
-  background: var(--bg); color: var(--fg); border: 1.5px solid var(--bd);
+  background-color: var(--bg); color: var(--fg); border: 1.5px solid var(--bd); box-shadow: var(--rest);
   font: 600 var(--fs-md)/1.2 var(--font-body); text-decoration: none; cursor: pointer;
-  transition: transform var(--t-fast) var(--ease), background var(--t-fast), box-shadow var(--t-med) var(--ease), border-color var(--t-fast);
-  position: relative; -webkit-tap-highlight-color: transparent; user-select: none;
+  position: relative; isolation: isolate;
+  outline: 3px solid transparent; outline-offset: 0;
+  transform: translate3d(var(--tx), var(--ty), 0) scale(var(--sx), var(--sy));
+  transition: transform var(--d-spring) var(--ease-spring), background-color var(--d-micro) var(--ease-out), border-color var(--d-micro) var(--ease-out), color var(--d-micro) var(--ease-out), opacity var(--d-micro) var(--ease-out), outline-color var(--d-micro) var(--ease-out), outline-offset var(--d-micro) var(--ease-out);
+  -webkit-tap-highlight-color: transparent; user-select: none; touch-action: manipulation;
 }
-.btn:hover { --bg: var(--royal-700); color: var(--fg); box-shadow: 0 8px 20px -8px rgba(42, 49, 163, .6); }
-.btn:active { transform: scale(.97); }
-.btn[disabled], .btn.is-loading { opacity: .65; pointer-events: none; }
-.btn-gold { --bg: var(--gold-400); --fg: var(--ink-900); }
-.btn-gold:hover { --bg: var(--gold-300); box-shadow: 0 10px 28px -8px rgba(221, 185, 100, .7); }
-.btn-ghost { --bg: transparent; --fg: var(--text); --bd: var(--line-strong); }
-.btn-ghost:hover { --bg: var(--royal-50); --bd: var(--royal-500); box-shadow: none; }
+.btn::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; box-shadow: var(--glow); opacity: 0; transition: opacity var(--d-comp) var(--ease-out); pointer-events: none; }
+.btn:focus-visible { outline-color: var(--royal-500); outline-offset: 3px; }
+.on-dark .btn:focus-visible { outline-color: var(--gold-400); }
+.btn:active { --ty: 1px; --sx: 1.012; --sy: .955; --rest: inset 0 2px 5px rgba(13, 19, 48, .32); transition: transform 80ms var(--ease-out), background-color var(--d-micro) var(--ease-out), border-color var(--d-micro) var(--ease-out), color var(--d-micro) var(--ease-out), opacity var(--d-micro) var(--ease-out); }
+.btn-block { --sx: 1; }
+.btn-block:active { --sx: 1; }
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover { --bg: var(--royal-700); --ty: -2px; color: var(--fg); }
+  .btn:hover::before { opacity: 1; }
+  .btn:active:hover { --ty: 1px; }
+  .btn .i:last-child:not(:first-child) { transition: transform var(--d-comp) var(--ease-spring); }
+  .btn:hover .i:last-child:not(:first-child) { transform: translateX(3px); }
+}
+.btn-gold { --bg: var(--gold-400); --fg: var(--ink-900); --glow: 0 14px 30px -10px rgba(201, 162, 74, .85); --rest: 0 1px 2px rgba(127, 95, 22, .35), inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -1px 0 rgba(127, 95, 22, .25); }
+.btn-gold:active { --rest: inset 0 2px 5px rgba(127, 95, 22, .4); }
+.btn-ghost { --bg: transparent; --fg: var(--text); --bd: var(--line-strong); --rest: 0 0 0 transparent; --glow: 0 0 0 transparent; }
+.btn-ghost:active { --rest: 0 0 0 transparent; --bg: var(--royal-100); }
 .on-dark .btn-ghost { --fg: #fff; --bd: rgba(255, 255, 255, .35); }
-.on-dark .btn-ghost:hover { --bg: rgba(255, 255, 255, .08); --bd: #fff; color: #fff; }
-.btn-danger { --bg: var(--crimson-600); }
-.btn-danger:hover { --bg: var(--crimson-700); box-shadow: 0 8px 20px -8px rgba(196, 43, 51, .6); }
-.btn-quiet { --bg: transparent; --fg: var(--royal-600); min-height: 40px; padding: .4rem .8rem; }
-.btn-quiet:hover { --bg: var(--royal-50); box-shadow: none; }
+.on-dark .btn-ghost:active { --bg: rgba(255, 255, 255, .16); }
+.btn-danger { --bg: var(--crimson-600); --glow: 0 12px 26px -10px rgba(196, 43, 51, .7); }
+.btn-quiet { --bg: transparent; --fg: var(--royal-600); --rest: 0 0 0 transparent; --glow: 0 0 0 transparent; min-height: 40px; padding: .4rem .8rem; }
+.btn-quiet:active { --rest: 0 0 0 transparent; --bg: var(--royal-100); }
+@media (hover: hover) and (pointer: fine) {
+  .btn-gold:hover { --bg: var(--gold-300); }
+  .btn-ghost:hover { --bg: var(--royal-50); --bd: var(--royal-500); --ty: -1px; }
+  .on-dark .btn-ghost:hover { --bg: rgba(255, 255, 255, .1); --bd: #fff; color: #fff; }
+  .btn-danger:hover { --bg: var(--crimson-700); }
+  .btn-quiet:hover { --bg: var(--royal-50); --ty: 0px; }
+}
 .btn-lg { min-height: 56px; padding: .9rem 1.7rem; font-size: var(--fs-lg); border-radius: var(--r-lg); }
 .btn-sm { min-height: 38px; padding: .4rem .9rem; font-size: var(--fs-sm); border-radius: var(--r-sm); }
 .btn-block { width: 100%; }
+.btn[disabled], .btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; pointer-events: none; --rest: 0 0 0 transparent; }
+.btn.is-loading { cursor: progress; pointer-events: none; --ty: 0px; }
+.btn.is-loading::before { opacity: 0; }
 .btn.is-loading::after {
-  content: ""; width: 1.1em; height: 1.1em; border-radius: 50%;
+  content: ""; flex: none; width: 1.1em; height: 1.1em; border-radius: 50%;
   border: 2.5px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite;
 }
+.btn.is-loading .i { display: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ---------------------------------------------------------------- forms */
@@ -665,19 +702,8 @@ img { height: auto; }
 .nav-progress.is-on { opacity: 1; animation: nav-load 8s cubic-bezier(.1, .7, .2, 1) forwards; }
 @keyframes nav-load { 0% { width: 0; } 20% { width: 45%; } 60% { width: 78%; } 100% { width: 92%; } }
 
-.ripple { position: absolute; border-radius: 50%; background: currentColor; opacity: .22; transform: scale(0); animation: ripple .6s var(--ease) forwards; pointer-events: none; z-index: 0; }
-@keyframes ripple { to { transform: scale(1); opacity: 0; } }
-.btn, .chip, .send, .gate-opt, .tile .face, .tour-card { overflow: hidden; }
+.chip, .send, .gate-opt, .tile .face, .tour-card { overflow: hidden; }
 .btn > *, .chip > * { position: relative; z-index: 1; }
-.btn::before { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, .28) 50%, transparent 65%); transform: translateX(-120%); transition: transform .7s var(--ease); pointer-events: none; }
-.btn:hover::before { transform: translateX(120%); }
-.btn-ghost::before, .btn-quiet::before { display: none; }
-.btn .i { transition: transform var(--t-med) var(--ease-spring); }
-.btn:hover .i { transform: translateX(2px); }
-.btn:active .i { transform: scale(.9); }
-.btn.is-loading { opacity: 1; pointer-events: none; cursor: progress; }
-.btn.is-loading::after { flex: none; }
-.btn.is-loading .i { display: none; }
 .send { position: relative; }
 .send .i { transition: transform .5s var(--ease), opacity .3s; }
 .send.is-sending .i { transform: translate(22px, -22px) scale(.6); opacity: 0; }
@@ -708,11 +734,8 @@ img { height: auto; }
 .tabbar [aria-current="page"] .pill .i, .dock [aria-current="page"] .pill .i { animation: tab-hop .55s var(--ease-spring); }
 @keyframes tab-hop { 0% { transform: translateY(6px) scale(.8); } 60% { transform: translateY(-3px) scale(1.12); } 100% { transform: none; } }
 
-/* gentle attention for the primary action on a page */
-.btn-gold.btn-lg { animation: nudge 5s ease-in-out 3s infinite; }
-@keyframes nudge { 0%, 92%, 100% { transform: none; } 94% { transform: translateY(-3px); } 96% { transform: translateY(0); } 98% { transform: translateY(-1.5px); } }
 .tile .face { position: relative; }
-@media (prefers-reduced-motion: reduce) { .rv { opacity: 1; transform: none; } .btn-gold.btn-lg, .motes i { animation: none; } .nav-progress.is-on { animation: none; width: 70%; } }
+@media (prefers-reduced-motion: reduce) { .rv { opacity: 1; transform: none; } .motes i { animation: none; } .nav-progress.is-on { animation: none; width: 70%; } }
 
 /* comfortable tap size for standalone links (sign-in alternatives, help links) */
 .code-card > p a, .login-card p a, .login-card .back, .page-head + p a, .alt-links a, .hint a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: .25rem; }
@@ -721,16 +744,143 @@ img { height: auto; }
 .alert a, .prose a, .lede a { min-height: 0; display: inline; }
 
 /* ==========================================================================
-   Motion pass: shared motion tokens, staggered emergency contacts
+   MOTION SYSTEM v3: one vocabulary of movement for the whole site
+   Built from five motion playbooks. The rules every effect below follows:
+   · only transform and opacity move (never width/height/top/left); shadows fade on a pseudo-element
+   · things arrive on ease-out, leave on ease-in and in ~60% of the time, change in place on ease-in-out
+   · every control has rest, hover, focus, press, disabled and loading states
+   · hover effects exist only where hover exists; touch screens get press feedback instead
+   · reduced motion means softer, not broken: fades and colour stay, movement goes
    ========================================================================== */
-:root { --ease-out-expo: cubic-bezier(.22, 1, .36, 1); --dur-reveal: .6s; --stagger: 60ms; }
+:root { interpolate-size: allow-keywords; }
+::selection { background: var(--gold-300); color: var(--ink-900); }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--royal-600); }
 
-/* scroll reveals: 600ms, expo-out, 60ms stagger (the stagger itself is set in app.js) */
-.rv.rv-in { transition: opacity var(--dur-reveal) var(--ease-out-expo) var(--rv-d, 0ms), transform var(--dur-reveal) var(--ease-out-expo) var(--rv-d, 0ms); }
+/* ---------- 1 · page-to-page transitions (cross-document View Transitions; other browsers fall back below) ---------- */
+@view-transition { navigation: auto; }
+.site-header { view-transition-name: site-header; }
+.tabbar { view-transition-name: tabbar; }
+.tabbar [aria-current="page"] .pill, .dock [aria-current="page"] .pill { view-transition-name: tab-pill; }
+.sidebar { view-transition-name: desk-sidebar; }
+.appbar { view-transition-name: desk-appbar; }
+.dock { view-transition-name: desk-dock; }
+::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; }
+::view-transition-old(root) { animation: vt-out .2s var(--ease-in) both; }
+::view-transition-new(root) { animation: vt-in .42s var(--ease-out) both; }
+::view-transition-group(tab-pill) { animation-duration: .5s; animation-timing-function: var(--ease-spring); }
+@keyframes vt-out { to { opacity: 0; transform: translateY(-8px); } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(14px); } }
+@keyframes vt-fade-out { to { opacity: 0; } }
+@keyframes vt-fade-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  @supports not selector(::view-transition-old(root)) {
+    main { animation: page-in .45s var(--ease-out) backwards; }
+    @keyframes page-in { from { opacity: 0; transform: translateY(12px); } }
+  }
+}
+/* the arriving page already carries the tab pill, so the old hop is only needed without view transitions */
+@supports selector(::view-transition-old(root)) {
+  .tabbar [aria-current="page"] .pill .i, .dock [aria-current="page"] .pill .i { animation: none; }
+}
 
-/* emergency contacts glide in one after another when the section scrolls into view */
+/* ---------- 2 · header: frosts and lifts once you scroll; a hairline shows how far down the page you are ---------- */
+.site-header { transition: background-color var(--d-comp) var(--ease-out); }
+.site-header::after { content: ""; position: absolute; inset: 0 0 -1px; z-index: -1; box-shadow: 0 14px 30px -14px rgba(0, 0, 0, .65); opacity: 0; transition: opacity var(--d-comp) var(--ease-out); pointer-events: none; }
+.site-header.is-scrolled { background-color: rgba(13, 19, 48, .8); backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%); }
+.site-header.is-scrolled::after { opacity: 1; }
+.site-header.is-scrolled .brand img { transform: scale(.88); }
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .site-header::before { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; z-index: 1; transform-origin: left; transform: scaleX(0); background: linear-gradient(90deg, var(--gold-400), var(--royal-500)); animation: read-progress linear both; animation-timeline: scroll(root block); pointer-events: none; }
+    @keyframes read-progress { to { transform: scaleX(1); } }
+  }
+}
+.tabbar { background: rgba(255, 255, 255, .84); backdrop-filter: blur(18px) saturate(180%); -webkit-backdrop-filter: blur(18px) saturate(180%); box-shadow: 0 -10px 28px -18px rgba(13, 19, 48, .3), inset 0 1px 0 rgba(255, 255, 255, .8); }
+.tabbar .pill { transition: background-color var(--d-comp) var(--ease-out), color var(--d-comp) var(--ease-out), transform var(--d-spring) var(--ease-spring); }
+.tabbar a:active .pill, .tabbar button:active .pill { transform: scale(.9); transition-duration: 80ms; }
+
+/* ---------- 3 · links: underlines draw in instead of snapping ---------- */
+.site-footer a:not(.btn) { text-decoration: none; background: linear-gradient(var(--gold-300), var(--gold-300)) 0 100% / 0 1.5px no-repeat; padding-bottom: 2px; transition: background-size var(--d-comp) var(--ease-out), color var(--d-micro) var(--ease-out); }
+.site-footer a:not(.btn):hover { text-decoration: none; background-size: 100% 1.5px; }
+.prose a, .lede a, .alert a, .hint a { text-decoration-color: rgba(42, 49, 163, .35); transition: text-decoration-color var(--d-micro) var(--ease-out), text-underline-offset var(--d-comp) var(--ease-out), color var(--d-micro) var(--ease-out); }
+.prose a:hover, .lede a:hover, .alert a:hover, .hint a:hover { text-decoration-color: currentColor; text-underline-offset: 5px; }
+.nav-desktop a:not(.btn) { transition: color var(--d-micro) var(--ease-out), background-color var(--d-micro) var(--ease-out), transform var(--d-spring) var(--ease-spring); }
+.nav-desktop a:not(.btn):active { transform: scale(.96); transition-duration: 80ms; }
+
+/* ---------- 4 · surfaces: cards lift on hover (where hover exists) and press in when tapped ---------- */
+.path-tile, .gate-opt, .news-item, .place, .tour-card {
+  transition: transform var(--d-comp) var(--ease-out), box-shadow var(--d-comp) var(--ease-out), border-color var(--d-micro) var(--ease-out), background-color var(--d-micro) var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .path-tile:hover, .gate-opt:hover, .news-item:hover { transform: translateY(-4px); box-shadow: var(--shadow-2); }
+  .place:hover { transform: translateX(3px); }
+}
+@media (hover: none) { .path-tile:hover, .gate-opt:hover, .news-item:hover { transform: none; } }
+.path-tile:active, .gate-opt:active, .news-item:active, .place:active, .tour-card:active { transform: scale(.985); transition-duration: 80ms; }
+.explore a { transition: background-color var(--d-micro) var(--ease-out); }
+.explore a:active { background: var(--royal-100); }
+.chip, .suggest button, .copy-btn, .tour-link {
+  touch-action: manipulation;
+  transition: transform var(--d-spring) var(--ease-spring), background-color var(--d-micro) var(--ease-out), border-color var(--d-micro) var(--ease-out), color var(--d-micro) var(--ease-out);
+}
+.chip:active, .suggest button:active, .copy-btn:active, .tour-link:active { transform: scale(.95); transition-duration: 80ms; }
+.chip[aria-pressed="true"] { animation: chip-pop .4s var(--ease-spring); }
+@keyframes chip-pop { 0% { transform: scale(.92); } 60% { transform: scale(1.05); } 100% { transform: none; } }
+.tile:active .face { transform: scale(.98); transition-duration: 80ms; }
+.pop-in { animation: pop-in .34s var(--ease-out) both; }
+@keyframes pop-in { from { opacity: 0; transform: translateY(10px) scale(.98); } }
+
+/* ---------- 5 · scroll reveals: 600ms, expo-out; things that enter together stagger by 60ms (set in app.js) ---------- */
+.rv { opacity: 0; transform: translateY(22px); }
+.rv.rv-in { opacity: 1; transform: none; transition: opacity var(--d-section) var(--ease-out) var(--rv-d, 0ms), transform var(--d-section) var(--ease-out) var(--rv-d, 0ms); }
+
+/* ---------- 6 · forms: the field you are in lights up; mistakes shake once and explain themselves ---------- */
+.field > label { transition: color var(--d-micro) var(--ease-out); }
+.field:focus-within > label { color: var(--royal-700); }
+.has-error .input, .has-error .select, .has-error .textarea { animation: shake .42s var(--ease-out) both; }
+@keyframes shake { 0%, 100% { transform: none; } 18% { transform: translateX(-6px); } 36% { transform: translateX(5px); } 54% { transform: translateX(-4px); } 72% { transform: translateX(2px); } }
+.error { animation: err-in .32s var(--ease-out) both; }
+@keyframes err-in { from { opacity: 0; transform: translateY(-6px); } }
+.input, .select, .textarea { transition: border-color var(--d-micro) var(--ease-out), box-shadow var(--d-comp) var(--ease-out), background-color var(--d-micro) var(--ease-out); }
+
+/* ---------- 7 · overlays: sheets and dialogs leave faster than they arrive ---------- */
+.sheet-backdrop { transition: opacity .28s var(--ease-out); }
+.sheet { transition: transform .26s var(--ease-in), visibility 0s .26s; }
+.sheet.is-open { transition: transform .46s var(--ease-sheet), visibility 0s; }
+@supports (transition-behavior: allow-discrete) {
+  .tour-dialog, dialog.confirm { opacity: 0; transform: translateY(18px) scale(.97); animation: none; transition: opacity .2s var(--ease-in), transform .2s var(--ease-in), display .2s allow-discrete, overlay .2s allow-discrete; }
+  .tour-dialog[open], dialog.confirm[open] { opacity: 1; transform: none; animation: none; transition: opacity .3s var(--ease-out), transform .45s var(--ease-spring), display .3s allow-discrete, overlay .3s allow-discrete; }
+  @starting-style { .tour-dialog[open], dialog.confirm[open] { opacity: 0; transform: translateY(18px) scale(.97); } }
+  .tour-dialog::backdrop, dialog.confirm::backdrop { opacity: 0; transition: opacity .25s var(--ease-out), display .25s allow-discrete, overlay .25s allow-discrete; }
+  .tour-dialog[open]::backdrop, dialog.confirm[open]::backdrop { opacity: 1; }
+  @starting-style { .tour-dialog[open]::backdrop, dialog.confirm[open]::backdrop { opacity: 0; } }
+}
+
+/* ---------- 8 · accordion (guide and FAQs): the answer slides open instead of snapping ---------- */
+@supports selector(::details-content) {
+  details.acc::details-content { block-size: 0; opacity: 0; overflow: clip; transition: block-size var(--d-comp) var(--ease-out), opacity var(--d-micro) var(--ease-in), content-visibility var(--d-comp) allow-discrete; }
+  details.acc[open]::details-content { block-size: auto; opacity: 1; transition: block-size var(--d-comp) var(--ease-out), opacity var(--d-comp) var(--ease-out) .06s, content-visibility var(--d-comp) allow-discrete; }
+}
+
+/* ---------- 9 · hero: the main call-to-action leans toward your cursor; ambient motion rests when off-screen ---------- */
+.btn.is-mag { transition: transform .14s linear, background-color var(--d-micro) var(--ease-out), border-color var(--d-micro) var(--ease-out), color var(--d-micro) var(--ease-out), opacity var(--d-micro); }
+.hero.is-off .motes i, .hero.is-off .crest-stage * { animation-play-state: paused; }
+
+/* ---------- 10 · the "received" moment: the code stamps in group by group, then a small burst ---------- */
+.ref-code code .g, .ref-plain code .g { display: inline-block; animation: stamp .55s var(--ease-spring) both; animation-delay: calc(.5s + var(--g, 0) * .11s); }
+@keyframes stamp { from { opacity: 0; transform: scale(1.7) translateY(-8px); } }
+.confetti { position: absolute; left: var(--ox, 50%); top: var(--oy, 50%); width: var(--w, 8px); height: var(--h, 12px); border-radius: 2px; background: var(--c); opacity: 0; pointer-events: none; animation: confetti var(--t, 1s) var(--ease-out) var(--d, 0s) forwards; }
+@keyframes confetti { 0% { opacity: 1; transform: translate(0, 0) rotate(0deg); } 100% { opacity: 0; transform: translate(var(--cx), var(--cy)) rotate(var(--r)); } }
+.copy-btn.is-done { background: rgba(59, 217, 138, .22); border-color: #3bd98a; }
+.copy-btn.is-done .i { animation: pop .4s var(--ease-spring); }
+
+/* ---------- 11 · empty and error states breathe a little ---------- */
+.err-page .path-icon, .empty > .i { animation: float 4.5s var(--ease-in-out) infinite; }
+@keyframes float { 50% { transform: translateY(-7px); } }
+
+/* ---------- 12 · emergency contacts glide in one after another ---------- */
 .safety.rv .contact-row { opacity: 0; transform: translateX(-12px); }
-.safety.rv-in .contact-row { opacity: 1; transform: none; transition: opacity var(--dur-reveal) var(--ease-out-expo), transform var(--dur-reveal) var(--ease-out-expo); }
+.safety.rv-in .contact-row { opacity: 1; transform: none; transition: opacity var(--d-section) var(--ease-out), transform var(--d-section) var(--ease-out); }
 .safety.rv-in .contact-row:nth-child(1) { transition-delay: .25s; }
 .safety.rv-in .contact-row:nth-child(2) { transition-delay: .31s; }
 .safety.rv-in .contact-row:nth-child(3) { transition-delay: .37s; }
@@ -738,9 +888,23 @@ img { height: auto; }
 .safety.rv-in .contact-row:nth-child(5) { transition-delay: .49s; }
 .safety.rv-in .contact-row:nth-child(n+6) { transition-delay: .55s; }
 @media (min-width: 641px) { .contact-row .btn-danger { min-width: 10.6rem; justify-content: center; } }
-.contact-row .btn-danger .i { transition: transform var(--t-med) var(--ease-spring); }
-.contact-row .btn-danger:hover .i { transform: rotate(-14deg) scale(1.12); }
+.contact-row .btn-danger .i { transition: transform var(--d-comp) var(--ease-spring); }
+@media (hover: hover) and (pointer: fine) { .contact-row .btn-danger:hover .i { transform: rotate(-14deg) scale(1.12); } }
 
+/* ---------- 13 · reduced motion: softer, not broken ----------
+   Movement goes (lifts, squashes, slides, loops, bursts). Fades, colour and focus rings stay, quickly. */
 @media (prefers-reduced-motion: reduce) {
+  .btn, .chip, .suggest button, .copy-btn, .tour-link, .tile .face, .path-tile, .gate-opt, .news-item, .place, .tour-card, .input, .select, .textarea, .nav-desktop a, .menu-btn, .site-footer a, .field > label, .tabbar .pill {
+    transition: background-color .15s linear, border-color .15s linear, color .15s linear, opacity .15s linear, box-shadow .15s linear, outline-color .15s linear !important;
+    transform: none !important;
+  }
+  .btn::before { transition: opacity .15s linear !important; }
+  .btn .i { transform: none !important; }
+  .site-header.is-scrolled .brand img { transform: none; }
   .safety.rv .contact-row { opacity: 1; transform: none; }
+  .has-error .input, .has-error .select, .has-error .textarea, .err-page .path-icon, .empty > .i, .chip[aria-pressed="true"] { animation: none; }
+  .confetti { display: none; }
+  ::view-transition-old(root) { animation: vt-fade-out .12s linear both; }
+  ::view-transition-new(root) { animation: vt-fade-in .2s linear both; }
+  ::view-transition-group(*) { animation-duration: .01ms !important; }
 }

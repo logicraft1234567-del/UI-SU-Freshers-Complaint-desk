@@ -16,8 +16,8 @@
     (function f(t) { var p = Math.min(1, (t - t0) / d); el.textContent = Math.round(n * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(f); })(t0);
   });
   requestAnimationFrame(function () { requestAnimationFrame(function () {
-    $$('[data-w]').forEach(function (el) { el.style.width = el.dataset.w + '%'; });
-    $$('[data-h]').forEach(function (el) { el.style.height = el.dataset.h + '%'; });
+    $$('[data-w]').forEach(function (el) { el.style.setProperty('--s', (parseFloat(el.dataset.w) || 0) / 100); });
+    $$('[data-h]').forEach(function (el) { el.style.setProperty('--s', (parseFloat(el.dataset.h) || 0) / 100); });
   }); });
 
   /* confirm dialog for risky actions */
