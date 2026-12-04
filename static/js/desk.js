@@ -4,6 +4,19 @@
   var U = window.UD || {}, $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  /* floating rail: opens when the cursor moves onto it, closes when it leaves or once you pick something.
+     It reacts to real pointer movement (not to a page that merely loads under a resting cursor), so it never flickers open after a click.
+     Keyboard users get the same opening through :focus-visible in the CSS. */
+  var rail = $('.sidebar');
+  if (rail && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    var openT = 0, closeT = 0, locked = false;
+    var openRail = function () { clearTimeout(closeT); if (!rail.classList.contains('is-open') && !openT) openT = setTimeout(function () { openT = 0; rail.classList.add('is-open'); }, 90); };
+    var closeRail = function (wait) { clearTimeout(openT); openT = 0; clearTimeout(closeT); closeT = setTimeout(function () { rail.classList.remove('is-open'); }, wait); };
+    rail.addEventListener('pointermove', function (e) { if (!locked && (e.pointerType === 'mouse' || e.pointerType === 'pen')) openRail(); }, { passive: true });
+    rail.addEventListener('pointerleave', function () { locked = false; closeRail(160); });
+    rail.addEventListener('click', function (e) { if (e.target.closest('a, button')) { locked = true; closeRail(0); } });
+  }
+
   /* password show/hide */
   $$('[data-pw-toggle]').forEach(function (b) { b.addEventListener('click', function () {
     var i = b.previousElementSibling, show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.setAttribute('aria-label', show ? 'Hide password' : 'Show password');

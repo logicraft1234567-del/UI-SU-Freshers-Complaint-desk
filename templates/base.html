@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=3">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=4">
   {% block head %}{% endblock %}
 </head>
 <body class="{% block bodyclass %}has-tabbar{% endblock %}" data-csrf="{{ csrf_token }}">
@@ -42,6 +42,15 @@
           <a role="menuitem" href="{% url 'core:privacy' %}">{% icon 'lock' %} Privacy notice</a>
         </div>
       </div>
+      {% if acct != 'exec' %}
+      <div class="menu menu-exec" data-menu>
+        <button type="button" class="menu-btn nav-exec" data-menu-btn aria-expanded="false" aria-haspopup="true">{% icon 'key' 'i-sm' %} Executive {% icon 'chevron-down' 'i-sm' %}</button>
+        <div class="menu-panel" role="menu">
+          <a role="menuitem" href="{% url 'executive:login' %}">{% icon 'key' %}<span><b>Executive sign in</b><small>For UI'SU executives and admins</small></span></a>
+          <a role="menuitem" href="{% url 'executive:signup' %}">{% icon 'users' %}<span><b>Executive sign up</b><small>Create an account or request access</small></span></a>
+        </div>
+      </div>
+      {% endif %}
       {% if acct == 'student' %}<a href="{% url 'complaints:account' %}" {% if n == 'account' %}aria-current="page"{% endif %}>{% icon 'user' 'i-sm' %} My complaints</a>{% elif acct == 'exec' %}<a href="{% url 'executive:overview' %}">Dashboard</a>{% else %}<a href="{% url 'complaints:login' %}">Sign in</a>{% endif %}
       <a class="btn btn-gold" href="{% url 'complaints:submit' %}">Submit a complaint</a>
     </nav>
@@ -73,7 +82,8 @@
       <div><h4>About this site</h4><ul>
         <li><a href="{% url 'core:privacy' %}">Privacy notice</a></li>
         <li><a href="{% url 'core:feedback' %}">Send feedback</a></li>
-        <li><a href="{% url 'executive:login' %}">Executive sign in</a></li></ul></div>
+        <li><a href="{% url 'executive:login' %}">Executive sign in</a></li>
+        <li><a href="{% url 'executive:signup' %}">Executive sign up</a></li></ul></div>
     </div>
     <div class="footer-legal">
       <span>{{ site.monitoring_notice }}</span>
@@ -106,6 +116,7 @@
     <li><a href="{% url 'core:feedback' %}">{% icon 'star' %} Feedback</a></li>
     <li><a href="{% url 'core:privacy' %}">{% icon 'lock' %} Privacy notice</a></li>
     <li><a href="{% url 'executive:login' %}">{% icon 'key' %} Executive sign in</a></li>
+    <li><a href="{% url 'executive:signup' %}">{% icon 'users' %} Executive sign up</a></li>
   </ul>
 </div>
 {% endblock %}

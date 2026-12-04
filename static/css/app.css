@@ -891,6 +891,18 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--royal-600); }
 .contact-row .btn-danger .i { transition: transform var(--d-comp) var(--ease-spring); }
 @media (hover: hover) and (pointer: fine) { .contact-row .btn-danger:hover .i { transform: rotate(-14deg) scale(1.12); } }
 
+/* ---------- 12b · tap glow: light spreads from the touch point, clipped to the control's shape, behind the label ---------- */
+.btn { --rip: rgba(255, 255, 255, .5); }
+.btn-gold { --rip: rgba(255, 255, 255, .75); }
+.btn-ghost, .btn-quiet { --rip: rgba(58, 67, 196, .2); }
+.on-dark .btn-ghost { --rip: rgba(255, 255, 255, .3); }
+.chip, .suggest button, .copy-btn { --rip: rgba(58, 67, 196, .22); isolation: isolate; }
+.on-dark .copy-btn { --rip: rgba(255, 255, 255, .32); }
+:is(.btn, .chip, .copy-btn, .suggest button) > .fx { position: absolute; inset: 0; z-index: -1; border-radius: inherit; overflow: hidden; pointer-events: none; }
+.fx .rip { position: absolute; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, var(--rip) 0%, transparent 70%); transform: scale(0); opacity: 1; transition: transform .6s var(--ease-out), opacity .5s var(--ease-out); will-change: transform, opacity; }
+.fx .rip.go { transform: scale(1); }
+.fx .rip.out { opacity: 0; }
+
 /* ---------- 13 · reduced motion: softer, not broken ----------
    Movement goes (lifts, squashes, slides, loops, bursts). Fades, colour and focus rings stay, quickly. */
 @media (prefers-reduced-motion: reduce) {
@@ -904,7 +916,18 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--royal-600); }
   .safety.rv .contact-row { opacity: 1; transform: none; }
   .has-error .input, .has-error .select, .has-error .textarea, .err-page .path-icon, .empty > .i, .chip[aria-pressed="true"] { animation: none; }
   .confetti { display: none; }
+  .fx { display: none; }
   ::view-transition-old(root) { animation: vt-fade-out .12s linear both; }
   ::view-transition-new(root) { animation: vt-fade-in .2s linear both; }
   ::view-transition-group(*) { animation-duration: .01ms !important; }
 }
+
+/* ---------- executive access in the desktop header: always visible, clearly separate from the student "Sign in" ---------- */
+.nav-exec { border: 1px solid rgba(255, 255, 255, .3); color: #fff; font-weight: 600; margin-left: .35rem; }
+.nav-exec:hover, .menu.is-open .nav-exec { border-color: var(--gold-300); background: rgba(221, 185, 100, .14); color: #fff; }
+.nav-exec .i:first-child { color: var(--gold-300); }
+.menu-exec .menu-panel { min-width: 280px; }
+.nav-desktop .menu-panel a > span { display: block; line-height: 1.25; }
+.nav-desktop .menu-panel a b { display: block; font-weight: 600; }
+.nav-desktop .menu-panel a small { display: block; margin-top: .1rem; font-size: var(--fs-xs); font-weight: 400; color: var(--text-3); }
+@media (min-width: 1024px) and (max-width: 1130px) { .nav-exec .i:first-child { display: none; } .nav-desktop a, .menu-btn { padding-inline: .6rem; } }

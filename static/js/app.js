@@ -123,6 +123,48 @@
   });
   window.UD.showProgress = showProgress; window.UD.hideProgress = hideProgress;
 
+  /* tap glow: a soft light spreads from exactly where you touch and fades when you let go.
+     One delegated handler; the light lives in its own clipped layer behind the label. Skipped for reduced motion. */
+  if (!reduce) {
+    var RIP = '.btn, .chip, .copy-btn, .suggest button';
+    var layerOf = function (el) {
+      var fx = null, k = el.children;
+      for (var i = 0; i < k.length; i++) { if (k[i].classList && k[i].classList.contains('fx')) { fx = k[i]; break; } }
+      if (!fx) { fx = document.createElement('span'); fx.className = 'fx'; fx.setAttribute('aria-hidden', 'true'); el.appendChild(fx); }
+      return fx;
+    };
+    var glow = function (el, x, y) {
+      if (el.disabled || el.getAttribute('aria-disabled') === 'true' || el.classList.contains('is-loading')) return null;
+      var r = el.getBoundingClientRect(), px = x - r.left, py = y - r.top;
+      var far = Math.max(Math.hypot(px, py), Math.hypot(r.width - px, py), Math.hypot(px, r.height - py), Math.hypot(r.width - px, r.height - py));
+      var d = far * 2, dot = document.createElement('span');
+      dot.className = 'rip'; dot.style.width = dot.style.height = d + 'px'; dot.style.left = (px - far) + 'px'; dot.style.top = (py - far) + 'px';
+      layerOf(el).appendChild(dot);
+      requestAnimationFrame(function () { requestAnimationFrame(function () { dot.classList.add('go'); }); });
+      return dot;
+    };
+    var fade = function (dot) { if (!dot) return; dot.classList.add('out'); setTimeout(function () { dot.remove(); }, 520); };
+    document.addEventListener('pointerdown', function (e) {
+      if (e.button > 0) return;
+      var el = e.target.closest && e.target.closest(RIP); if (!el) return;
+      var dot = glow(el, e.clientX, e.clientY); if (!dot) return;
+      var held = performance.now(), done = false;
+      var end = function () {
+        if (done) return; done = true;
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { el.removeEventListener(n, end); });
+        setTimeout(function () { fade(dot); }, Math.max(0, 140 - (performance.now() - held)));   // a quick tap still shows the spread
+      };
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { el.addEventListener(n, end); });
+    }, { passive: true });
+    // keyboard activation (Enter / Space) glows from the centre
+    document.addEventListener('click', function (e) {
+      if (e.detail !== 0) return;
+      var el = e.target.closest && e.target.closest(RIP); if (!el) return;
+      var r = el.getBoundingClientRect(), dot = glow(el, r.left + r.width / 2, r.top + r.height / 2);
+      setTimeout(function () { fade(dot); }, 260);
+    });
+  }
+
   /* scroll reveals: 600ms, expo-out. Things that scroll into view together stagger by 60ms; a lone item has no delay.
      Content stays visible if JS or the observer is unavailable, and anything already on screen is left alone. */
   if (!reduce && 'IntersectionObserver' in window) {

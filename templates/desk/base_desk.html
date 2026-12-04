@@ -9,38 +9,42 @@
   <link rel="icon" type="image/png" href="{% static 'img/favicon.png' %}">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=3">
-  <link rel="stylesheet" href="{% static 'css/desk.css' %}?v=3">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}?v=4">
+  <link rel="stylesheet" href="{% static 'css/desk.css' %}?v=4">
 </head>
 <body class="desk-body {% block bodyclass %}{% endblock %}" data-csrf="{{ csrf_token }}" data-pulse="{% url 'executive:pulse' %}" data-unread="{{ counts.unread }}" data-urgent="{{ counts.urgent }}">
 {% include "partials/sprite.html" %}
 {% include "partials/toasts.html" %}
 {% with n=request.resolver_match.url_name %}
 <div class="desk">
-  <aside class="sidebar on-dark" aria-label="Executive navigation">
-    <a class="brand" href="{% url 'executive:overview' %}"><img src="{% static 'img/crest-180.png' %}" alt="" width="40" height="40"><span><b>Freshers Desk</b><small>Executive portal</small></span></a>
-    <nav>
-      <a href="{% url 'executive:overview' %}" {% if n == 'overview' %}aria-current="page"{% endif %}>{% icon 'home' %} Overview</a>
-      <a href="{% url 'executive:cases' %}" {% if n == 'cases' or n == 'case' %}aria-current="page"{% endif %}>{% icon 'inbox' %} Cases <span class="count {% if not counts.unread %}is-zero{% endif %}" data-count-unread>{{ counts.unread }}</span></a>
-      <a href="{% url 'executive:urgent' %}" {% if n == 'urgent' %}aria-current="page"{% endif %}>{% icon 'alert' %} Urgent queue <span class="count is-red {% if not counts.urgent %}is-zero{% endif %}" data-count-urgent>{{ counts.urgent }}</span></a>
-      <a href="{% url 'executive:mine' %}" {% if n == 'mine' %}aria-current="page"{% endif %}>{% icon 'user' %} Assigned to me <span class="count {% if not counts.mine_unread %}is-zero{% endif %}" data-count-mine>{{ counts.mine_unread }}</span></a>
+  <aside class="sidebar" aria-label="Executive navigation">
+    <a class="rail-pill rail-brand" href="{% url 'executive:overview' %}" title="Freshers Desk"><img src="{% static 'img/crest-180.png' %}" alt="" width="44" height="44"><span class="lbl"><b>Freshers Desk</b><small>Executive portal</small></span></a>
+    <nav class="rail-pill rail-nav">
+      <a class="rail-link" href="{% url 'executive:overview' %}" title="Overview" {% if n == 'overview' %}aria-current="page"{% endif %}>{% icon 'home' %}<span class="lbl">Overview</span></a>
+      <a class="rail-link" href="{% url 'executive:cases' %}" title="Cases" {% if n == 'cases' or n == 'case' %}aria-current="page"{% endif %}>{% icon 'inbox' %}<span class="count {% if not counts.unread %}is-zero{% endif %}" data-count-unread>{{ counts.unread }}</span><span class="lbl">Cases</span></a>
+      <a class="rail-link" href="{% url 'executive:urgent' %}" title="Urgent queue" {% if n == 'urgent' %}aria-current="page"{% endif %}>{% icon 'alert' %}<span class="count is-red {% if not counts.urgent %}is-zero{% endif %}" data-count-urgent>{{ counts.urgent }}</span><span class="lbl">Urgent queue</span></a>
+      <a class="rail-link" href="{% url 'executive:mine' %}" title="Assigned to me" {% if n == 'mine' %}aria-current="page"{% endif %}>{% icon 'user' %}<span class="count {% if not counts.mine_unread %}is-zero{% endif %}" data-count-mine>{{ counts.mine_unread }}</span><span class="lbl">Assigned to me</span></a>
       {% if is_lead %}
-      <div class="grp">Manage</div>
-      <a href="{% url 'executive:announcements' %}" {% if 'announcement' in n %}aria-current="page"{% endif %}>{% icon 'megaphone' %} Announcements</a>
-      <a href="{% url 'executive:analytics' %}" {% if n == 'analytics' %}aria-current="page"{% endif %}>{% icon 'chart' %} Analytics</a>
-      <a href="{% url 'executive:feedback' %}" {% if n == 'feedback' %}aria-current="page"{% endif %}>{% icon 'star' %} Feedback</a>
+      <div class="grp"><span>Manage</span></div>
+      <a class="rail-link" href="{% url 'executive:announcements' %}" title="Announcements" {% if 'announcement' in n %}aria-current="page"{% endif %}>{% icon 'megaphone' %}<span class="lbl">Announcements</span></a>
+      <a class="rail-link" href="{% url 'executive:analytics' %}" title="Analytics" {% if n == 'analytics' %}aria-current="page"{% endif %}>{% icon 'chart' %}<span class="lbl">Analytics</span></a>
+      <a class="rail-link" href="{% url 'executive:feedback' %}" title="Feedback" {% if n == 'feedback' %}aria-current="page"{% endif %}>{% icon 'star' %}<span class="lbl">Feedback</span></a>
       {% endif %}
       {% if role == 'admin' %}
-      <div class="grp">Administration</div>
-      <a href="{% url 'executive:team' %}" {% if n == 'team' %}aria-current="page"{% endif %}>{% icon 'users' %} Team {% if counts.requests %}<span class="count is-red">{{ counts.requests }}</span>{% endif %}</a>
-      <a href="{% url 'executive:activity' %}" {% if n == 'activity' %}aria-current="page"{% endif %}>{% icon 'list' %} Activity log</a>
-      <a href="/{{ admin_url|default:'site-admin/' }}" target="_blank" rel="noopener">{% icon 'sliders' %} Site content {% icon 'external' 'i-sm' %}</a>
+      <div class="grp"><span>Administration</span></div>
+      <a class="rail-link" href="{% url 'executive:team' %}" title="Team" {% if n == 'team' %}aria-current="page"{% endif %}>{% icon 'users' %}{% if counts.requests %}<span class="count is-red">{{ counts.requests }}</span>{% endif %}<span class="lbl">Team</span></a>
+      <a class="rail-link" href="{% url 'executive:activity' %}" title="Activity log" {% if n == 'activity' %}aria-current="page"{% endif %}>{% icon 'list' %}<span class="lbl">Activity log</span></a>
+      <a class="rail-link" href="/{{ admin_url|default:'site-admin/' }}" target="_blank" rel="noopener" title="Site content">{% icon 'sliders' %}<span class="lbl">Site content</span></a>
       {% endif %}
     </nav>
-    <div class="me">
-      <div class="who"><span class="av">{{ request.user.get_full_name|default:request.user.username|initials }}</span><span><b>{{ request.user|person }}</b><small>{{ request.user.exec_profile.title|default:role|title }}</small></span></div>
-      <div class="acts"><a class="btn btn-sm" href="{% url 'executive:password' %}">{% icon 'key' 'i-sm' %} Password</a>
-        <form method="post" action="{% url 'executive:logout' %}" style="flex:1;display:flex">{% csrf_token %}<button class="btn btn-sm" style="flex:1" type="submit" data-no-load>{% icon 'logout' 'i-sm' %} Sign out</button></form></div>
+    <a class="rail-pill rail-site" href="{% url 'core:home' %}" target="_blank" rel="noopener" title="View public site"><span class="ico">{% icon 'external' %}</span><span class="lbl">View public site</span></a>
+    <div class="rail-pill rail-me">
+      <span class="av" title="{{ request.user|person }}">{{ request.user.get_full_name|default:request.user.username|initials }}</span>
+      <span class="lbl who"><b>{{ request.user|person }}</b><small>{{ request.user.exec_profile.title|default:role|title }}</small></span>
+      <span class="lbl acts">
+        <a class="rail-btn" href="{% url 'executive:password' %}" title="Change password" aria-label="Change password">{% icon 'key' 'i-sm' %}</a>
+        <form method="post" action="{% url 'executive:logout' %}">{% csrf_token %}<button class="rail-btn" type="submit" title="Sign out" aria-label="Sign out" data-no-load>{% icon 'logout' 'i-sm' %}</button></form>
+      </span>
     </div>
   </aside>
 
@@ -92,6 +96,6 @@
 </dialog>
 
 <script src="{% static 'js/app.js' %}?v=3" defer></script>
-<script src="{% static 'js/desk.js' %}?v=3" defer></script>
+<script src="{% static 'js/desk.js' %}?v=4" defer></script>
 </body>
 </html>
